@@ -2440,11 +2440,29 @@ class ScoutingReportGenerator:
         return min(risk, 80)  # Cap at 80% risk
 
     def _recommend_contract_structure(self, player_data: Dict, team_data: Dict) -> Dict:
-        """Recommend optimal contract structure"""
-        age = self._age(player_data)
+        """Recommend a contract structure, declining the terms that need an age.
+
+        Length, option years, sell-on and buyout all key off age, and age came
+        through _age(), which substitutes ASSUMED_AGE where the source carries
+        none. A player nobody holds a birth date for was handed "4 years + 1
+        optional, buyout at 2x value" - a contract recommendation assembled
+        from a constant, on the same report whose masthead says no
+        age-dependent judgement is made.
+
+        The wage does not depend on age; it follows the player's value. So
+        the section keeps the part it can still stand behind and declines the
+        rest, rather than going dark over one missing field.
+        """
+        tiene_edad = self._has_age(player_data)
+        age = self._age(player_data) if tiene_edad else None
 
         # Base recommendations on age and value
-        if age < 24:
+        if age is None:
+            base_length = None
+            option_years = 0
+            sell_on_clause = None
+            buyout_clause = None
+        elif age < 24:
             base_length = 5
             option_years = 1
             sell_on_clause = True
@@ -2472,14 +2490,21 @@ class ScoutingReportGenerator:
             # Said here rather than left to be inferred from a number that
             # looks like every other number: a wage not scaled to the club
             # is a wage for a player, not an offer this club can make.
-            "basis": (
+            "basis": " ".join(filter(None, [
                 None if self._has_budget(team_data) else
                 f"Wages are not adjusted to {team_data.get('name') or 'this club'}: "
                 "the source it was loaded from records matches, not finances, "
                 "so Kumu has no budget for it. The figures below are what a "
-                "player of this value earns, not what this club can carry."
+                "player of this value earns, not what this club can carry.",
+                None if tiene_edad else
+                "Contract length and clauses are not recommended: every one of "
+                "them is set by career stage and this source carries no age. "
+                "The wage stands, because it follows the player's value.",
+            ])) or None,
+            "contract_length": (
+                None if base_length is None else
+                f"{base_length} years{f' + {option_years} optional' if option_years else ''}"
             ),
-            "contract_length": f"{base_length} years{f' + {option_years} optional' if option_years else ''}",
             "wage_structure": {
                 "base_weekly_wage": base_wage,
                 "performance_bonus": base_wage * 0.25,
@@ -2492,12 +2517,22 @@ class ScoutingReportGenerator:
             },
             "clauses": {
                 "buyout_clause": buyout_clause,
-                "sell_on_percentage": 20 if sell_on_clause else 0,
+                # None, not 0. A sell-on of zero is a term somebody chose;
+                # this is a term nobody could choose.
+                "sell_on_percentage": (
+                    None if sell_on_clause is None else (20 if sell_on_clause else 0)
+                ),
                 "performance_escalators": "Recommended",
-                "injury_protection": "Essential" if age > 28 else "Recommended",
+                "injury_protection": (
+                    None if age is None else
+                    ("Essential" if age > 28 else "Recommended")
+                ),
             },
-            "total_package_value": self._calculate_total_package(
-                base_length, base_wage, self._market_value(player_data)
+            "total_package_value": (
+                None if base_length is None else
+                self._calculate_total_package(
+                    base_length, base_wage, self._market_value(player_data)
+                )
             ),
         }
 
@@ -3394,7 +3429,7 @@ class ScoutingReportGenerator:
         points = []
 
         # Age and contract length
-        if self._age(player_data) < 25:
+        if self._has_age(player_data) and self._age(player_data) < 25:
             points.append(
                 {
                     "topic": "Development potential",
