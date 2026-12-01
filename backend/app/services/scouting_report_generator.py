@@ -501,10 +501,15 @@ class ScoutingReportGenerator:
         if unrateable:
             return self._no_executive_summary(player_data, team_data, unrateable)
 
-        match_score = player_data.get("match_score", 0)
+        match_score = player_data.get("match_score")
 
-        # Determine recommendation strength
-        if match_score >= 85:
+        # A verdict needs a score. Where none was supplied the report says so
+        # instead of ranking a default against the thresholds below.
+        if not isinstance(match_score, (int, float)):
+            match_score = None
+            recommendation = None
+            action = None
+        elif match_score >= 85:
             recommendation = "STRONGLY RECOMMENDED"
             action = "Proceed immediately with negotiations"
         elif match_score >= 75:
@@ -593,6 +598,12 @@ class ScoutingReportGenerator:
                 player_data, team_data, recommendation,
                 performance_percentile, peers, population,
             ),
+            "basis": (
+                None if recommendation else
+                "No fit score was supplied for this player against this club, "
+                "so no recommendation is made. The percentiles below are "
+                "unaffected: they rank the player, not the match."
+            ),
         }
 
     def _executive_statement(self, player_data: Dict, team_data: Dict,
@@ -609,9 +620,16 @@ class ScoutingReportGenerator:
         reader checking the claim against the Bundesliga would have found
         nothing to check it against.
         """
-        opening = ("%s represents a %s acquisition for %s."
-                   % (player_data["name"], recommendation.lower(),
-                      team_data["name"]))
+        # recommendation is None where no fit score reached this report.
+        # This read recommendation.lower() unconditionally, which was safe
+        # only while a placeholder guaranteed a verdict.
+        opening = (
+            "%s represents a %s acquisition for %s."
+            % (player_data["name"], recommendation.lower(), team_data["name"])
+            if recommendation else
+            "%s is not scored against %s, so no recommendation is made."
+            % (player_data["name"], team_data["name"])
+        )
 
         if peers:
             return ("%s Statistical analysis places the player in the %s "
@@ -632,13 +650,14 @@ class ScoutingReportGenerator:
                               reason: str) -> Dict:
         """The headline when there is nothing to recommend from.
 
-        `recommendation` is read off `match_score`, which `generate_full_report`
-        sets to a placeholder 75.0 when the caller supplies none. For a
-        goalkeeper nobody could rate, that placeholder came out of the report
-        as RECOMMENDED and "proceed with negotiations" - a transfer verdict
-        assembled from a default. The percentiles below it were no better:
-        they averaged outfield metrics for a player who is not judged on any
-        of them.
+        `recommendation` is read off `match_score`. That used to be set to a
+        placeholder 75.0 by `generate_full_report` when the caller supplied
+        none, and for a goalkeeper nobody could rate it came out of the
+        report as RECOMMENDED and "proceed with negotiations" - a transfer
+        verdict assembled from a default. The percentiles below it were no
+        better: they averaged outfield metrics for a player who is not judged
+        on any of them. The placeholder is gone; an unscored player now
+        reaches the executive summary with None and is told so.
         """
         return {
             "recommendation": None,
@@ -703,14 +722,21 @@ class ScoutingReportGenerator:
             })
 
         edad = self._age(player_data)
-        # The public population all carry 26 because the pipeline filled it in,
-        # not because the source recorded it. Treating that as measured would
-        # put Kumü's own assumption behind a tick mark, which is the one thing
-        # this report promises not to do.
-        edad_declarada = (
-            self._has_age(player_data)
-            and edad != self.ASSUMED_AGE
-        )
+        # Whether an age was recorded, and nothing else.
+        #
+        # This also rejected an age equal to ASSUMED_AGE, because the pipeline
+        # wrote 26 into the column for every player and a filled-in 26 could
+        # not be told from a real one. The pipeline writes NULL now
+        # (ESTIMATED_AGE is None in load.py) and the column agrees: 351 rows
+        # carry no age at all and 26 is not among the values that appear. So
+        # the guard had stopped protecting anyone, and had started lying to
+        # the few players who really are 26 - telling them their age was not
+        # carried while it sat in their row.
+        #
+        # The test lives in _has_age alone, which is where the physical
+        # profile already asks it. Two copies of one condition is how this
+        # drifted.
+        edad_declarada = self._has_age(player_data)
         if edad_declarada:
             out.append({
                 "text": f"Age {edad}"
@@ -3682,10 +3708,17 @@ class ScoutingReportGenerator:
     def generate_full_report(self, player_data: Dict, team_data: Dict, org_ids=None) -> Dict:
         """Generate complete scouting report"""
 
-        # Calculate match score if not provided
-        if "match_score" not in player_data:
-            # Simple match score calculation
-            player_data["match_score"] = 75.0  # Placeholder
+        # No placeholder match score.
+        #
+        # It defaulted to 75.0 here, one point above the RECOMMENDED
+        # threshold, so any caller that did not score the player got a
+        # transfer verdict manufactured from a constant - and a failed
+        # calculation was indistinguishable from a genuinely good fit.
+        # reports.py scores the player against the club before calling in,
+        # but it wraps the matcher in a try/except and falls through here
+        # when that raises; analytics_service.py never scores at all. Both
+        # now reach the executive summary with no score, and it declines to
+        # recommend rather than inventing one.
 
         # One cache for this report, created here and passed down. It holds
         # the same-position index list, which two sections ask for and which
@@ -3793,7 +3826,9 @@ class ScoutingReportGenerator:
         """
         notes: List[str] = []
 
-        if not self._has_age(player_data) or self._age(player_data) == self.ASSUMED_AGE:
+        # _has_age alone: a 26 in the column is a measured 26 now. The note
+        # in _key_findings says why the sentinel check went.
+        if not self._has_age(player_data):
             notes.append(
                 "Age is not carried for this player, so no age-dependent "
                 "judgement is made."

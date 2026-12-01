@@ -39,12 +39,17 @@ interface ScoutingReportData {
     };
   };
   executive_summary: {
-    recommendation: string;
-    action: string;
-    match_score: number;
+    // Nullable because an unscored player has no verdict: the generator
+    // dropped the placeholder 75 that used to guarantee one. Declared
+    // non-null here, TypeScript would have waved through the very render
+    // that crashes on it.
+    recommendation: string | null;
+    action: string | null;
+    match_score: number | null;
     overall_percentile: number | null;
     metric_percentile_average?: number | null;
     percentile_basis?: string | null;
+    basis?: string | null;
     key_findings: any[];
     executive_statement: string;
   };
@@ -1414,10 +1419,20 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
                 : '—'}
             </div>
             <div className="text-xs text-ink-faint mt-1">Match compatibility</div>
-            {report.executive_summary?.recommendation && (
+            {report.executive_summary?.recommendation ? (
               <div className="text-xs text-field font-medium mt-0.5">
                 {report.executive_summary.recommendation.toLowerCase()}
               </div>
+            ) : (
+              /* The dash above says there is no verdict; this says why. A
+                 figure that goes blank without a reason reads as a bug, and
+                 the reader cannot tell "nobody scored this" from "the score
+                 is being computed". */
+              report.executive_summary?.basis && (
+                <div className="text-xs text-ink-faint mt-0.5 max-w-read">
+                  {report.executive_summary.basis}
+                </div>
+              )
             )}
           </div>
           <div>
