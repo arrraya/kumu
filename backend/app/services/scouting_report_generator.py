@@ -3062,7 +3062,33 @@ class ScoutingReportGenerator:
         }
 
     def _assess_age_risk(self, player_data: Dict) -> Dict:
-        """Assess age-related risks"""
+        """Assess age-related risks, or decline to when there is no age.
+
+        This called _age(), which substitutes ASSUMED_AGE where the source
+        carries nothing. Twenty-six falls in the 23-28 band, so every player
+        without an age came back "Prime age - minimal age risk", scored 10,
+        and that 10 went into the overall risk average. The report said on
+        its own masthead that age is not carried and that no age-dependent
+        judgement is made, and then made one, three sections further down,
+        on the same page.
+
+        It is the one sub-risk that still invented its input. Injury risk
+        already declines the same way and says why; the normalizer above
+        reads a None score, and the average counts only the sub-risks that
+        were assessed. All of that machinery was built and this function
+        walked past it.
+        """
+        if not self._has_age(player_data):
+            return {
+                "score": None,
+                "level": None,
+                "factors": [],
+                "basis": (
+                    "Not assessed: this source carries no age for this player. "
+                    "Supply a birth date and a career-stage risk appears."
+                ),
+            }
+
         age = self._age(player_data)
 
         if age < 23:
