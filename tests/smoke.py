@@ -194,8 +194,21 @@ def main():
         check("reporte con jugador minimo", rr.status_code == 200, rr.text[:120])
         if rr.status_code == 200:
             d = rr.json()
-            roi = d["market_analysis"]["roi_analysis"]["roi_percentage"]
-            check("el ROI no se dispara", roi < 1000, f"ROI {roi:.0f}%")
+            # The return declines where the source carries no age: it reads
+            # the projection's third year as the resale, and the projection
+            # is a statement about career stage. This read roi_percentage
+            # straight through, which was safe only while a return was
+            # guaranteed. Against the thin player - who carries no age, which
+            # is the whole point of him - it raised TypeError and took the
+            # rest of the battery down with it.
+            roi = d["market_analysis"].get("roi_analysis")
+            if roi is None:
+                check("sin edad el retorno declina y lo explica",
+                      bool(d["market_analysis"].get("basis")),
+                      "roi_analysis es None y market_analysis.basis esta vacio")
+            else:
+                check("el ROI no se dispara", roi["roi_percentage"] < 1000,
+                      f"ROI {roi['roi_percentage']:.0f}%")
             hallazgos = d["executive_summary"]["key_findings"]
             # Findings carry their origin now. What matters is not the wording
             # but that an age the source never supplied is never presented as a
