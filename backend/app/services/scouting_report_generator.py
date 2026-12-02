@@ -1969,6 +1969,10 @@ class ScoutingReportGenerator:
             "roi_analysis": roi_analysis,
             "contract_recommendations": self._recommend_contract_structure(player_data, team_data),
             "financial_risk_assessment": self._assess_financial_risk(player_data, team_data),
+            # Beside the valuation it describes, not inside the return. It
+            # survives a declined projection, because the anchors are curated
+            # whether or not the player has a birth date.
+            "market_basis": self._market_basis(player_data, team_data),
             "basis": (
                 None if value_projections else
                 "No value projection and no return: both are statements about "
@@ -2360,25 +2364,34 @@ class ScoutingReportGenerator:
                 "projected_resale_value": resale_value,
             },
             "risk_adjusted_roi": roi * (1 - self._calculate_risk_factor(player_data) / 100),
-            # Which scale each side of the return was measured on. A cross-market
-            # move is expected to show a large return — that is the arbitrage —
-            # so the reader needs to see it came from two markets, and whether
-            # those anchors were measured or are still curation.
-            "market_basis": {
-                "fee_market": self._anchor_field(
-                    self._seller_anchor(player_data), "market"),
-                "fee_anchor_source": self._anchor_field(
-                    self._seller_anchor(player_data), "source"),
-                "value_market": self._anchor_field(
-                    self._buyer_anchor(team_data), "market"),
-                "value_anchor_source": self._anchor_field(
-                    self._buyer_anchor(team_data), "source"),
-                "cross_market": (
-                    self._anchor_field(self._seller_anchor(player_data), "market")
-                    != self._anchor_field(self._buyer_anchor(team_data), "market")
-                ),
-                "projected_index": self._projected_for(player_data, team_data),
-            },
+        }
+
+    def _market_basis(self, player_data: Dict, team_data: Dict) -> Dict:
+        """Which scale each side of the valuation was measured on.
+
+        A cross-market move is expected to show a large return - that gap is
+        the arbitrage being described - so the reader has to see that two
+        scales were involved and whether either anchor is measured or still
+        curation.
+
+        This used to be returned inside the ROI, and that was the wrong
+        home: it describes the valuation, not the return. When the return
+        began declining for players with no age, the caveat went with it,
+        and a report priced off a curated anchor stopped saying so - for
+        the 351 players most likely to need the warning.
+        """
+        vendedor = self._seller_anchor(player_data)
+        comprador = self._buyer_anchor(team_data)
+        return {
+            "fee_market": self._anchor_field(vendedor, "market"),
+            "fee_anchor_source": self._anchor_field(vendedor, "source"),
+            "value_market": self._anchor_field(comprador, "market"),
+            "value_anchor_source": self._anchor_field(comprador, "source"),
+            "cross_market": (
+                self._anchor_field(vendedor, "market")
+                != self._anchor_field(comprador, "market")
+            ),
+            "projected_index": self._projected_for(player_data, team_data),
         }
 
     def _estimate_sporting_value(self, player_data: Dict, team_data: Dict) -> float:

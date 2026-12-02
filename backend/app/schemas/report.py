@@ -90,6 +90,10 @@ class MarketAnalysis(BaseModel):
     comparable_transfers: Optional[List[Dict[str, Any]]] = None
     contract_recommendations: Optional[Dict[str, Any]] = None
     financial_risk_assessment: Optional[Dict[str, Any]] = None
+    # Which market each side was priced on, and whether either anchor is
+    # measured or still curation. Lived inside roi_analysis until it started
+    # disappearing with it.
+    market_basis: Optional[Dict[str, Any]] = None
     # Says there is no financial analysis, and what would produce one.
     basis: Optional[str] = None
 

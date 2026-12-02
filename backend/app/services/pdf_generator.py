@@ -309,8 +309,11 @@ class PDFReportGenerator:
         gap is the opportunity being described — so the reader has to see that
         two scales were involved, and whether either was measured or assumed.
         """
+        # Its own key now. Reports stored before that move carry it inside
+        # roi_analysis, and those rows are still opened by GET /{id}, so the
+        # old home is read as a fallback rather than dropped.
         roi = market.get("roi_analysis") or {}
-        base = roi.get("market_basis") or {}
+        base = market.get("market_basis") or roi.get("market_basis") or {}
         vende = (base.get("fee_market") or "unknown").replace("_", " ")
         compra = (base.get("value_market") or "unknown").replace("_", " ")
         proy = base.get("projected_index") or {}
