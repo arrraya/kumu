@@ -1927,7 +1927,7 @@ class ScoutingReportGenerator:
             return self._no_market_analysis(player_data)
 
         current_value = self._market_value(player_data)
-        age = self._age(player_data)
+        age = self._age(player_data) if self._has_age(player_data) else None
         # Not player_data["performance_index"]["value"]: that subscripted a
         # None whenever the index was absent and took the whole report down
         # with a TypeError. `_can_price` has already established that either
@@ -1943,8 +1943,16 @@ class ScoutingReportGenerator:
         # Compare with similar players
         comparable_players = self._find_comparable_transfers(player_data, org_ids)
 
-        # Calculate ROI potential
-        roi_analysis = self._calculate_roi_potential(player_data, team_data, value_projections)
+        # Calculate ROI potential.
+        #
+        # The return reads the projection's year 3 as the resale, so without a
+        # projection there is no return either. Both are age-dependent and
+        # both go together; _value_recommendation already says so in words
+        # when the return is absent.
+        roi_analysis = (
+            self._calculate_roi_potential(player_data, team_data, value_projections)
+            if value_projections else None
+        )
 
         # The price comparison is made first and judged last: the verdict on
         # it needs the return, which is computed above.
@@ -1961,6 +1969,13 @@ class ScoutingReportGenerator:
             "roi_analysis": roi_analysis,
             "contract_recommendations": self._recommend_contract_structure(player_data, team_data),
             "financial_risk_assessment": self._assess_financial_risk(player_data, team_data),
+            "basis": (
+                None if value_projections else
+                "No value projection and no return: both are statements about "
+                "where a player is in his career, and this source carries no "
+                "age for him. The current value and the peer comparison stand, "
+                "because neither depends on it."
+            ),
         }
 
     def _no_market_analysis(self, player_data: Dict) -> Dict:
@@ -2012,9 +2027,22 @@ class ScoutingReportGenerator:
         }
 
     def _project_market_value(
-        self, current_value: float, age: int, performance_index: float
-    ) -> Dict:
-        """Project future market value"""
+        self, current_value: float, age: Optional[int], performance_index: float
+    ) -> Optional[Dict]:
+        """Project future market value, or decline without a career stage.
+
+        Every band below is an age band: the whole projection is a statement
+        about where a player sits in his career. Age arrived through _age(),
+        which substitutes ASSUMED_AGE, so a player with no birth date was
+        projected as a 26-year-old entering his prime - five years of
+        compounding built on a constant, drawn as a chart.
+
+        The report says on its masthead that no age-dependent judgement is
+        made for such a player. This was the largest one in it.
+        """
+        if age is None:
+            return None
+
         projections = {}
 
         cumulative_factor = 1.0
@@ -2287,10 +2315,20 @@ class ScoutingReportGenerator:
     ROI_HORIZON_YEARS = 3
 
     def _calculate_roi_potential(
-        self, player_data: Dict, team_data: Dict, projections: Dict
-    ) -> Dict:
-        """Calculate potential return on investment"""
+        self, player_data: Dict, team_data: Dict, projections: Optional[Dict]
+    ) -> Optional[Dict]:
+        """Calculate potential return on investment, or decline without one."""
         initial_investment = self._market_value(player_data)
+
+        # The resale is read first, because without it there is no return to
+        # compute and nothing below is worth running. It fell back to seventy
+        # per cent of the fee - a thirty-point haircut nobody measured,
+        # standing in for the one figure the whole return is built on. The
+        # caller does not reach here without a projection now, and a
+        # projection missing its third year is a bug, not a value to guess.
+        resale_value = (projections or {}).get("year_3", {}).get("value")
+        if not isinstance(resale_value, (int, float)):
+            return None
 
         # Sporting and commercial value are FLOWS spread over the contract,
         # while resale is a STOCK realised at the end. The previous version
@@ -2302,7 +2340,6 @@ class ScoutingReportGenerator:
         horizon_years = self.ROI_HORIZON_YEARS
         sporting_value = self._estimate_sporting_value(player_data, team_data)
         commercial_value = self._estimate_commercial_value(player_data, team_data)
-        resale_value = projections.get("year_3", {}).get("value", initial_investment * 0.7)
 
         annual_contribution = (sporting_value + commercial_value) / 5.0
         contribution_over_horizon = annual_contribution * horizon_years

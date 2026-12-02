@@ -128,19 +128,26 @@ interface ScoutingReportData {
     current_market_value: number | null;
     value_assessment: {
       assessment: string;
-      recommendation: string;
+      // Null where no return was computed: the verdict needs one, and
+      // _value_recommendation says so rather than guessing.
+      recommendation: string | null;
       value_ratio: number;
       vs_comparables: string | null;
       basis?: string | null;
     };
+    // Both null together for a player with no age: the projection is a
+    // statement about career stage, and the return reads the projection's
+    // third year as the resale. Typed non-null, Object.entries(null) took
+    // the whole tab down.
     value_projections: {
       [key: string]: { value: number; age: number; change_pct: number };
-    };
+    } | null;
     roi_analysis: {
       roi_percentage: number;
       breakeven_period: string;
       risk_adjusted_roi: number;
-    };
+    } | null;
+    basis?: string | null;
   };
   comparison_analysis: {
     // Every figure here is null when the player has no performance index:
@@ -962,7 +969,9 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
   };
 
   const renderMarketAnalysis = () => {
-    const projectionData = Object.entries(report.market_analysis.value_projections).map(([year, data]) => ({
+    const proyeccion = report.market_analysis.value_projections
+    const roi = report.market_analysis.roi_analysis
+    const projectionData = Object.entries(proyeccion ?? {}).map(([year, data]) => ({
       // Labelled in years from today, not ages: the source has no birth
       // dates, so every age here descends from the assumed 26 and would
       // contradict the note that says age is unavailable.
@@ -993,7 +1002,9 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
               </div>
             </div>
             <div className="col-span-6 md:col-span-2 bg-paper-sunk p-4 rounded-sm text-center">
-              <div className="text-2xl font-bold text-ink">{formatPercentage(report.market_analysis.roi_analysis.roi_percentage)}</div>
+              <div className="text-2xl font-bold text-ink">
+                {roi ? formatPercentage(roi.roi_percentage) : '\u2014'}
+              </div>
               <div className="text-sm text-ink-soft mt-1">Projected ROI</div>
             </div>
           </div>
@@ -1001,6 +1012,17 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
           <div className="grid-zones gap-6">
             <div className="col-span-6 lg:col-span-3">
               <h4 className="font-medium text-ink-soft mb-4">Value Projections</h4>
+              {!proyeccion ? (
+                /* The dashed panel this report uses for a figure its source
+                   cannot support, rather than a chart of a career Kumu
+                   invented. Every band in the projection is an age band. */
+                <div className="border border-dashed border-rule-strong p-6">
+                  <p className="text-sm text-ink-soft max-w-read">
+                    {report.market_analysis.basis ??
+                      'Not projected: this source carries no age for this player.'}
+                  </p>
+                </div>
+              ) : (
               <ResponsiveContainer width="100%" height={250}>
                 <LineChart data={projectionData}>
                 <CartesianGrid strokeDasharray="3 3" />
@@ -1010,8 +1032,9 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
                  <Line type="monotone" dataKey="value" stroke="#C25A3A" strokeWidth={3} dot={{ fill: '#C25A3A', r: 6 }} />
                </LineChart>
              </ResponsiveContainer>
+             )}
            </div>
-           
+
            <div className="col-span-6 lg:col-span-3">
              <h4 className="font-medium text-ink-soft mb-4">Financial Assessment</h4>
              <div className="space-y-3">
@@ -1034,19 +1057,24 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
                </div>
                <div className="flex justify-between items-center p-3 bg-paper-sunk rounded">
                  <span className="text-ink-soft">Breakeven Period</span>
-                 <span className="font-medium">{report.market_analysis.roi_analysis.breakeven_period}</span>
+                 <span className="font-medium">{roi ? roi.breakeven_period : '\u2014'}</span>
                </div>
                <div className="flex justify-between items-center p-3 bg-paper-sunk rounded">
                  <span className="text-ink-soft">Risk-Adjusted ROI</span>
-                 <span className="font-medium">{formatPercentage(report.market_analysis.roi_analysis.risk_adjusted_roi)}</span>
+                 <span className="font-medium">
+                   {roi ? formatPercentage(roi.risk_adjusted_roi) : '\u2014'}
+                 </span>
                </div>
              </div>
              
-             <div className="mt-4 p-4 bg-flag-wash rounded-sm">
-               <p className="text-sm text-flag">
-                 <span className="font-medium">Recommendation:</span> {report.market_analysis.value_assessment.recommendation}
-               </p>
-             </div>
+             {report.market_analysis.value_assessment.recommendation && (
+               <div className="mt-4 p-4 bg-flag-wash rounded-sm">
+                 <p className="text-sm text-flag">
+                   <span className="font-medium">Recommendation:</span>{' '}
+                   {report.market_analysis.value_assessment.recommendation}
+                 </p>
+               </div>
+             )}
            </div>
          </div>
        </div>
