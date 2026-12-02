@@ -2417,8 +2417,22 @@ class ScoutingReportGenerator:
 
     def _estimate_commercial_value(self, player_data: Dict, team_data: Dict = None) -> float:
         """Estimate commercial value (merchandise, sponsorship, etc.)"""
-        # Simplified calculation
-        age_factor = 1.2 if self._age(player_data) < 25 else 1.0 if self._age(player_data) < 30 else 0.7
+        # Age scales marketability: a player entering his prime sells more
+        # shirts than one leaving it. This read through _age(), which
+        # substitutes ASSUMED_AGE, so a player with no birth date was scaled
+        # as a twenty-six-year-old. Twenty-six lands on 1.0, so no published
+        # figure moved - but the factor was arriving from an invented age
+        # rather than from a decision, and the next person to shift these
+        # bands would have shifted it for 351 players who have no age at all.
+        #
+        # No age, no scaling: a declared 1.0, the same way the volatility
+        # term in _calculate_risk_factor is left out rather than scored.
+        age_factor = (
+            1.0 if not self._has_age(player_data)
+            else 1.2 if self._age(player_data) < 25
+            else 1.0 if self._age(player_data) < 30
+            else 0.7
+        )
         # No marketability data source exists, so this derives from on-pitch
         # performance instead of a field that was never populated (the old
         # default left commercial value depending only on age).
@@ -2457,11 +2471,17 @@ class ScoutingReportGenerator:
         """Calculate overall risk factor"""
         risk = 0
 
-        # Age risk
-        if self._age(player_data) > 28:
-            risk += 15
-        if self._age(player_data) > 30:
-            risk += 20
+        # Age risk, left out entirely where the source carries no age - for
+        # the same reason the volatility term below is left out. An age
+        # nobody recorded is not an age under 28. This read through _age(),
+        # which substitutes ASSUMED_AGE, and twenty-six clears both
+        # thresholds, so a player with no birth date was scored as carrying
+        # no age risk: a finding, where there was only an absence.
+        if self._has_age(player_data):
+            if self._age(player_data) > 28:
+                risk += 15
+            if self._age(player_data) > 30:
+                risk += 20
 
         # Performance volatility. Absent for a player with too few
         # appearances to have a trend: no volatility is not zero volatility,
