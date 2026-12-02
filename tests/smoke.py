@@ -25,6 +25,11 @@ c = TestClient(app, raise_server_exceptions=False)
 FALLOS = []
 PASOS = []
 
+# Exactly the organisation names this run created, so the cleanup can delete
+# what it made and nothing else. Never a LIKE over "Smoke %": that would be a
+# pattern loose enough to catch a real client who happened to be called one.
+CREADAS = []
+
 
 def check(nombre, condicion, detalle=""):
     (PASOS if condicion else FALLOS).append(nombre)
@@ -34,14 +39,67 @@ def check(nombre, condicion, detalle=""):
 
 
 def nuevo_cliente(etiqueta):
+    nombre = f"Smoke {etiqueta} {uuid.uuid4().hex[:6]}"
     email = f"smoke-{etiqueta}-{uuid.uuid4().hex[:8]}@ejemplo.com"
     r = c.post("/api/v1/auth/signup", json={
-        "organization_name": f"Smoke {etiqueta} {uuid.uuid4().hex[:6]}",
+        "organization_name": nombre,
         "email": email, "password": "contrasena-de-prueba-123",
     })
     if r.status_code != 201:
         raise SystemExit(f"no pude crear {etiqueta}: {r.status_code} {r.text[:200]}")
+    # Recorded before the run proceeds, so a failure halfway still has
+    # something to clean up.
+    CREADAS.append(nombre)
     return {"Authorization": f"Bearer {r.json()['access_token']}"}
+
+
+# Children before parents: these three carry player and team references.
+TABLAS_INQUILINO = (
+    "scouting_reports", "player_team_matches", "squad_memberships",
+    "benchmarks", "market_series", "players", "teams", "users",
+)
+
+
+def limpiar():
+    """Delete the organisations this run created, and what hangs off them.
+
+    The battery signs up two client organisations every time it runs, and it
+    used to leave them there. Eight runs in one afternoon on 25 November left
+    sixteen, sitting in the production database beside two real tenants - a
+    test fixture that a client could have been shown.
+
+    Scoped to the exact names in CREADAS, resolved to ids here, so nothing
+    outside this run is reachable from this function. It runs from a finally,
+    because a battery that cleans up only when it passes is a battery that
+    leaves its mess exactly when something went wrong.
+    """
+    if not CREADAS:
+        return
+    from sqlalchemy import text
+
+    from app.db.database import SessionLocal
+
+    s = SessionLocal()
+    try:
+        ids = [fila[0] for fila in s.execute(
+            text("SELECT id FROM organizations WHERE name = ANY(:n)"),
+            {"n": CREADAS}).fetchall()]
+        if not ids:
+            return
+        for tabla in TABLAS_INQUILINO:
+            s.execute(
+                text(f"DELETE FROM {tabla} WHERE organization_id = ANY(:ids)"),
+                {"ids": ids})
+        s.execute(text("DELETE FROM organizations WHERE id = ANY(:ids)"),
+                  {"ids": ids})
+        s.commit()
+        print(f"\n== limpieza == {len(ids)} organizaciones de prueba eliminadas")
+    except Exception as exc:  # noqa: BLE001 - the run's result matters more
+        s.rollback()
+        print(f"\n== limpieza == NO pude limpiar: {exc}")
+        print("  quedaron en la base: " + ", ".join(CREADAS))
+    finally:
+        s.close()
 
 
 def payload(etiqueta, completo=True):
@@ -246,4 +304,8 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        codigo = main()
+    finally:
+        limpiar()
+    sys.exit(codigo)
