@@ -38,6 +38,9 @@ class ExecutiveSummary(BaseModel):
     # Why there is no rating at all, where there is none: a goalkeeper whose
     # source carries no goalkeeping, for instance.
     basis: Optional[str] = None
+    # How much of the match score could be read, where it was not all of it.
+    # Silent at full coverage.
+    match_basis: Optional[str] = None
 
 
 class StatisticalOverview(BaseModel):

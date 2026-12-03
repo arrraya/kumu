@@ -110,6 +110,12 @@ async def generate_report(
         if isinstance(fit.get("overall_score"), (int, float)):
             player_data["match_score"] = float(fit["overall_score"])
             player_data["match_breakdown"] = fit.get("breakdown", {})
+            # How much of that score the matcher could actually read. A
+            # component with nothing to work from leaves the average now
+            # rather than contributing a guess, so the share is worth
+            # carrying to the page beside the figure itself.
+            player_data["match_weight_assessed"] = fit.get("weight_assessed")
+            player_data["match_components_missing"] = fit.get("components_missing") or []
     except Exception as exc:  # noqa: BLE001 - report is still worth producing
         logger.warning("Match scoring failed for player %s: %s", player.id, exc)
 

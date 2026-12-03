@@ -604,7 +604,44 @@ class ScoutingReportGenerator:
                 "so no recommendation is made. The percentiles below are "
                 "unaffected: they rank the player, not the match."
             ),
+            # What the figure above rests on, where it rests on less than
+            # all of it. Silent at full coverage: a caveat that is always
+            # there is decoration, and a reader learns to skip it.
+            "match_basis": self._match_basis(player_data),
         }
+
+    # The four components of a match score, named for a reader rather than
+    # for the dictionary they arrive in.
+    _NOMBRE_COMPONENTE = {
+        "tactical_fit": "tactical fit",
+        "performance_match": "performance",
+        "financial_fit": "affordability",
+        "growth_potential": "development",
+    }
+
+    def _match_basis(self, player_data: Dict) -> Optional[str]:
+        """How much of the match score was read, when it was not all of it.
+
+        The matcher drops a component it cannot measure and renormalises the
+        weights over the rest, which keeps a guess out of the figure but
+        leaves two players looking comparable when one was scored on half as
+        much. This says which half is missing.
+        """
+        peso = player_data.get("match_weight_assessed")
+        faltan = player_data.get("match_components_missing") or []
+        if not isinstance(peso, (int, float)) or peso >= 1 or not faltan:
+            return None
+        nombres = [self._NOMBRE_COMPONENTE.get(n, n.replace("_", " ")) for n in faltan]
+        if len(nombres) == 1:
+            lista = nombres[0]
+        else:
+            lista = ", ".join(nombres[:-1]) + " and " + nombres[-1]
+        return (
+            "Measured on %d%% of what makes up this figure: nothing here "
+            "could score %s, so %s left the average rather than entering it "
+            "as a guess."
+            % (round(peso * 100), lista, "they" if len(nombres) > 1 else "it")
+        )
 
     def _executive_statement(self, player_data: Dict, team_data: Dict,
                              recommendation: str, percentile: Optional[float],
