@@ -288,7 +288,7 @@ class PlayerTeamMatcher:
         Now each position group is judged on the metrics that matter for it.
         """
         if not player.metrics:
-            return 0.5
+            return None
 
         group = self.POSITION_GROUP.get(player.position, "midfield")
         scores = []
@@ -314,9 +314,19 @@ class PlayerTeamMatcher:
                 scores.append(
                     min((float(t) + float(i)) / reqs["min_defensive_actions"], 1.0))
 
-        role_score = float(np.mean(scores)) if scores else 0.6
+        # Two halves, each able to be absent. Returning 0.6 for a role
+        # nothing could score, or 0.7 for a level with no index to compare,
+        # put a guess into the headline figure at full weight. The halves
+        # renormalise over whichever was read, and the component declines
+        # only when neither was.
+        role_score = float(np.mean(scores)) if scores else None
         level_score = self._calculate_level_fit(player, team)
-        return role_score * 0.6 + level_score * 0.4
+        mitades = [(role_score, 0.6), (level_score, 0.4)]
+        medidas = [(v, w) for v, w in mitades if v is not None]
+        if not medidas:
+            return None
+        peso = sum(w for _, w in medidas)
+        return sum(v * w for v, w in medidas) / peso
 
     def calculate_financial_fit(self, player: Player, team: Team) -> float:
         """Affordability, not cheapness.
@@ -328,7 +338,10 @@ class PlayerTeamMatcher:
         the score only drops as the fee starts to strain the budget.
         """
         if player.market_value <= 0 or team.budget <= 0:
-            return 0.7  # unknown value or budget: neutral, never a bonus
+            # Was 0.7, "neutral, never a bonus" - but a neutral entered the
+            # weighted total at full weight all the same, and 0.7 is a good
+            # affordability score. Absent, the term leaves the average.
+            return None
 
         share = player.market_value / team.budget
 
@@ -360,7 +373,8 @@ class PlayerTeamMatcher:
         index = index_data.get("value") if isinstance(index_data, dict) else None
 
         if not expected or not isinstance(index, (int, float)) or index <= 0:
-            return 0.7
+            # No level to compare against, or nothing to compare.
+            return None
 
         ratio = float(index) / float(expected)
         if ratio < 1.0:
@@ -417,7 +431,7 @@ class PlayerTeamMatcher:
         # slope fitted to default ratings.
         trend_score = (
             max(0.0, min(1.0, 0.5 + float(trend) / 10))
-            if isinstance(trend, (int, float)) else 0.5
+            if isinstance(trend, (int, float)) else None
         )
 
         # No date of birth in this source, so age is usually None and the
@@ -430,7 +444,7 @@ class PlayerTeamMatcher:
         # absence is the thing being tested.
         age = getattr(player, "age", None)
         if not isinstance(age, (int, float)) or isinstance(age, bool):
-            age_score = 0.5
+            age_score = None
         else:
             # Runway left, falling in a straight line between two ages that
             # each mean something a scout can argue with - the same shape the
@@ -449,8 +463,20 @@ class PlayerTeamMatcher:
             age_score = max(0.0, min(1.0,
                                      (self.AGE_RUNWAY_SPENT - float(age)) / tramo))
 
+        # Whatever of the three could be read, with the weights
+        # renormalised over them. Age and trajectory each fell back to 0.5,
+        # so a player with no birth date and no rated appearances scored
+        # exactly 0.5 on development - a figure assembled out of two
+        # stand-ins and carried into the headline at full weight.
+        def _mezcla(*partes):
+            medidas = [(v, w) for v, w in partes if v is not None]
+            if not medidas:
+                return None
+            peso = sum(w for _, w in medidas)
+            return sum(v * w for v, w in medidas) / peso
+
         if team is None:
-            return age_score * 0.4 + trend_score * 0.6
+            return _mezcla((age_score, 0.4), (trend_score, 0.6))
 
         # Headroom: how much this club would stretch this player.
         #
@@ -476,19 +502,20 @@ class PlayerTeamMatcher:
             # No declared level for this club, so there is no gap to measure.
             # Fall back to what the player alone supports rather than inventing
             # a neutral 0.5 that looks like a reading of the club.
-            return age_score * 0.4 + trend_score * 0.6
+            return _mezcla((age_score, 0.4), (trend_score, 0.6))
 
         if not isinstance(index, (int, float)):
             # A measured level for the club, but none for the player, so
             # there is no gap between them to read.
-            return age_score * 0.4 + trend_score * 0.6
+            return _mezcla((age_score, 0.4), (trend_score, 0.6))
 
         gap = float(expected) - float(index)
         headroom_score = math.exp(
             -((gap - self.DEVELOPMENT_PEAK) ** 2) / (2 * self.DEVELOPMENT_WIDTH ** 2)
         )
 
-        return age_score * 0.25 + trend_score * 0.35 + headroom_score * 0.40
+        return _mezcla((age_score, 0.25), (trend_score, 0.35),
+                       (headroom_score, 0.40))
 
     # Where the development runway begins and ends, in years. At or below
     # FULL a player has all of it; by SPENT a development score has nothing
@@ -505,21 +532,39 @@ class PlayerTeamMatcher:
         financial = self.calculate_financial_fit(player, team)
         growth = self.calculate_growth_potential(player, team)
 
-        overall = (
-            tactical * self.weights["tactical_fit"]
-            + performance * self.weights["performance_match"]
-            + financial * self.weights["financial_fit"]
-            + growth * self.weights["potential_growth"]
-        ) * 100
+        # Only the components that could be read, with their weights
+        # renormalised over themselves.
+        #
+        # Each used to return a neutral where it had nothing to work from -
+        # 0.5, 0.6, 0.7 - and that guess entered the total at full weight.
+        # Thirty per cent of a score could be three numbers nobody measured,
+        # and the reader saw one percentage with no way to tell which part
+        # of it was read and which was assumed.
+        #
+        # The tactical component is always present: positional need comes
+        # from the club's squad rather than from the player's metrics, so
+        # the total never loses every term and overall_score stays a number
+        # for every caller that ranks or filters on it.
+        partes = [
+            (tactical, self.weights["tactical_fit"], "tactical_fit"),
+            (performance, self.weights["performance_match"], "performance_match"),
+            (financial, self.weights["financial_fit"], "financial_fit"),
+            (growth, self.weights["potential_growth"], "growth_potential"),
+        ]
+        medidos = [(v, w, n) for v, w, n in partes if v is not None]
+        peso = sum(w for _, w, _ in medidos)
+        overall = (sum(v * w for v, w, _ in medidos) / peso) * 100 if peso else 0.0
 
         return {
             "overall_score": round(overall, 1),
             "breakdown": {
-                "tactical_fit": round(tactical * 100, 1),
-                "performance_match": round(performance * 100, 1),
-                "financial_fit": round(financial * 100, 1),
-                "growth_potential": round(growth * 100, 1),
+                n: (round(v * 100, 1) if v is not None else None)
+                for v, w, n in partes
             },
+            # Which share of the score was actually read. A reader comparing
+            # two players needs to know one of them was scored on less.
+            "weight_assessed": round(peso, 4),
+            "components_missing": [n for v, w, n in partes if v is None],
         }
 
     def calculate_fit_score(self, db, player_id, team_id, org_ids=None) -> Dict:
