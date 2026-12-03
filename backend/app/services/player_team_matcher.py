@@ -21,85 +21,6 @@ class Player:
         self.performance_index = None
         self.playing_style_vector = None
 
-    def add_performance_data(self, match_data: Dict):
-        """Add match performance data"""
-        self.performance_history.append(match_data)
-        self._update_metrics()
-
-    def _update_metrics(self):
-        """Calculate aggregated metrics from performance history"""
-        if not self.performance_history:
-            return
-
-        recent_games = self.performance_history[-10:]  # Last 10 games
-
-        self.metrics = {
-            "passing": {
-                "completion_rate": np.mean([g.get("pass_completion", 0) for g in recent_games]),
-                "progressive_passes_per_90": np.mean(
-                    [g.get("progressive_passes", 0) for g in recent_games]
-                ),
-                "key_passes_per_90": np.mean([g.get("key_passes", 0) for g in recent_games]),
-                "pass_difficulty_score": np.mean(
-                    [g.get("pass_difficulty", 0.5) for g in recent_games]
-                ),
-            },
-            "shooting": {
-                "shots_per_90": np.mean([g.get("shots", 0) for g in recent_games]),
-                "xG_per_shot": (
-                    lambda xgs: np.mean(xgs) if xgs else 0.0
-                )([g.get("xG", 0) for g in recent_games if g.get("shots", 0) > 0]),
-                "conversion_rate": sum([g.get("goals", 0) for g in recent_games])
-                / max(sum([g.get("shots", 0) for g in recent_games]), 1),
-            },
-            "movement": {
-                "distance_covered_per_90": np.mean([g.get("distance_km", 0) for g in recent_games]),
-                "high_intensity_runs": np.mean([g.get("sprints", 0) for g in recent_games]),
-                "average_speed": np.mean([g.get("avg_speed", 0) for g in recent_games]),
-            },
-            "defensive": {
-                "tackles_per_90": np.mean([g.get("tackles", 0) for g in recent_games]),
-                "interceptions_per_90": np.mean([g.get("interceptions", 0) for g in recent_games]),
-                "aerial_duels_won": np.mean([g.get("aerial_won_pct", 0) for g in recent_games]),
-            },
-        }
-
-    def calculate_performance_index(self) -> Dict:
-        """Calculate stock-like performance index"""
-        if len(self.performance_history) < 5:
-            return {"value": 50, "trend": 0, "volatility": 0}
-
-        # Calculate performance scores for each game
-        scores = []
-        for game in self.performance_history[-20:]:
-            score = (
-                game.get("rating", 5) * 10
-                + game.get("goals", 0) * 20
-                + game.get("assists", 0) * 15
-                + game.get("key_passes", 0) * 5
-                + game.get("pass_completion", 0.7) * 20
-            )
-            scores.append(score)
-
-        # Calculate trend (simple linear regression slope)
-        x = np.arange(len(scores))
-        trend = np.polyfit(x, scores, 1)[0]
-
-        # Calculate volatility
-        volatility = np.std(scores) / np.mean(scores) if np.mean(scores) > 0 else 0
-
-        # Current value (weighted average of recent performances)
-        weights = np.exp(np.linspace(-1, 0, min(5, len(scores))))
-        weights /= weights.sum()
-        current_value = np.average(scores[-5:], weights=weights) if len(scores) >= 5 else scores[-1]
-
-        return {
-            "value": current_value,
-            "trend": trend,
-            "volatility": volatility,
-            "confidence": max(0.0, min(1.0, 1 - volatility)),
-        }
-
 
 class Team:
     """Represents a football team with requirements and constraints"""
@@ -453,14 +374,28 @@ class PlayerTeamMatcher:
         the club brings a level to grow into. A rising player has room at a club
         that operates above him and little at one he already outgrows.
         """
-        index_data = getattr(player, "performance_index", None) or {}
-        index = index_data.get("value") if isinstance(index_data, dict) else None
-        if not isinstance(index, (int, float)):
-            index = player.calculate_performance_index().get("value", 70)
+        # One source for this index, and it is the pipeline's.
+        #
+        # It builds the index from rated appearances only and writes nothing
+        # at all below three of them - "not enough matches -> absent, not
+        # faked", in its own comment. This fell back to recomputing the same
+        # quantity from the raw history, where a missing rating counted as 5,
+        # a missing pass completion as 0.7, and fewer than five appearances
+        # returned a flat {"value": 50, "trend": 0}. Two computations of one
+        # number, and only one of them declined; the recomputation has been
+        # deleted along with the two other dead methods beside it.
+        index_data = getattr(player, "performance_index", None)
+        index_data = index_data if isinstance(index_data, dict) else {}
+        index = index_data.get("value")
+        trend = index_data.get("trend")
 
-        # Trajectory: is he trending up?
-        trend = player.calculate_performance_index().get("trend", 0)
-        trend_score = max(0.0, min(1.0, 0.5 + float(trend) / 10))
+        # Trajectory: is he trending up? Held neutral where nobody measured
+        # one, the same way the age term below is, rather than read off a
+        # slope fitted to default ratings.
+        trend_score = (
+            max(0.0, min(1.0, 0.5 + float(trend) / 10))
+            if isinstance(trend, (int, float)) else 0.5
+        )
 
         # No date of birth in this source, so age is usually None and the
         # component is held neutral rather than pretending to discriminate.
@@ -518,6 +453,11 @@ class PlayerTeamMatcher:
             # No declared level for this club, so there is no gap to measure.
             # Fall back to what the player alone supports rather than inventing
             # a neutral 0.5 that looks like a reading of the club.
+            return age_score * 0.4 + trend_score * 0.6
+
+        if not isinstance(index, (int, float)):
+            # A measured level for the club, but none for the player, so
+            # there is no gap between them to read.
             return age_score * 0.4 + trend_score * 0.6
 
         gap = float(expected) - float(index)
