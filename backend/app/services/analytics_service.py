@@ -178,37 +178,26 @@ def _scouting_analysis(
     if not team:
         raise ValueError("Target team not found")
 
-    generator = ScoutingReportGenerator()
-    team_data = {
-        "id": team.id,
-        "name": team.name,
-        "league": team.league,
-        "country": team.country,
-        # Not `float(team.budget or 0)`. A club loaded from a match feed
-        # has no budget - the feed records what happened on the pitch, not
-        # what the club can pay - and a zero says it can pay nothing,
-        # which is a different claim. `reports.py` was corrected during
-        # the audit and this call site, which builds the same dict for the
-        # same generator, was not: the same conversion in two files with
-        # one of them fixed, which is the shape that has already cost this
-        # project an axis and a benchmark. The guard downstream happens to
-        # reject zero today, so nothing on screen is wrong yet; what is
-        # wrong is that the distinction stops existing here, one line
-        # before anything can read it.
-        "budget": team.budget,
-        "formation": team.formation,
-        "playing_style": team.playing_style or {},
-    }
+    # The same inputs the single-player endpoint builds, from the same
+    # function. This route built its own team_data and never called the
+    # matcher, so every report it produced came out without a market
+    # anchor, without the club's declared needs or measured style, without
+    # the player's current league - which made the adaptation risk score a
+    # move abroad for everybody - and without a fit score, which left the
+    # recommendation to a hardcoded 75 until that was removed.
+    from app.services.report_inputs import build_report_inputs
 
+    generator = ScoutingReportGenerator()
     reports = []
     for player in players:
-        player_data = generator.build_player_data(player)
-
+        player_data, team_data = build_report_inputs(
+            db, player, team, org_ids, generator=generator)
         reports.append(
             {
                 "player_id": player.id,
                 "player_name": player.name,
-                "scouting_report": generator.generate_full_report(player_data, team_data, org_ids),
+                "scouting_report": generator.generate_full_report(
+                    player_data, team_data, org_ids),
             }
         )
 

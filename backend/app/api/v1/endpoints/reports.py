@@ -95,68 +95,13 @@ async def generate_report(
                     f"clubs."),
         )
 
-    # Convert ORM models to dicts expected by the report generator
-    # Same adapter the generator exposes, so the metric defaults live in
-    # one place instead of being duplicated here.
-    player_data = report_generator.build_player_data(player)
+    # Both halves of the generator's input, assembled in one place.
+    # This block and the batch analytics route each built them, and the
+    # batch one had fallen seven fields behind.
+    from app.services.report_inputs import build_report_inputs
 
-    # Score this player against this club before generating the report. Without
-    # it the generator fell back to a hardcoded 75, so the recommendation was
-    # decided by a constant and could contradict the player's own percentile.
-    try:
-        from app.services.player_team_matcher import PlayerTeamMatcher
-
-        fit = PlayerTeamMatcher().calculate_fit_score(db, player.id, team.id, org_ids)
-        if isinstance(fit.get("overall_score"), (int, float)):
-            player_data["match_score"] = float(fit["overall_score"])
-            player_data["match_breakdown"] = fit.get("breakdown", {})
-            # How much of that score the matcher could actually read. A
-            # component with nothing to work from leaves the average now
-            # rather than contributing a guess, so the share is worth
-            # carrying to the page beside the figure itself.
-            player_data["match_weight_assessed"] = fit.get("weight_assessed")
-            player_data["match_components_missing"] = fit.get("components_missing") or []
-    except Exception as exc:  # noqa: BLE001 - report is still worth producing
-        logger.warning("Match scoring failed for player %s: %s", player.id, exc)
-
-    team_data = {
-        "id": team.id,
-        "name": team.name,
-        "league": getattr(team, "league", None),
-        "country": getattr(team, "country", None),
-        # None, not 0. `or 0` turned "Kumu has never seen this club's
-        # finances" into "this club has no money", and zero is a number the
-        # report will happily divide by and reason about. The generator's
-        # guards read absence, so the honest value has to reach them.
-        "budget": getattr(team, "budget", None),
-        "formation": getattr(team, "formation", None),
-        "playing_style": getattr(team, "playing_style", None) or {},
-        # Declared positional needs. The tactical section can now say whether
-        # the club actually wants a player in this role, instead of only
-        # whether the formation happens to contain the label.
-        "requirements": getattr(team, "requirements", None) or {},
-        # Measured style travels alongside the curated one so the report can
-        # declare both; the fit still uses the curated profile.
-        "spatial_profile": getattr(team, "spatial_profile", None) or {},
-    }
-
-    # Generate report
-    # Resolved here, where the database is at hand: the fee is priced on the
-    # market the player leaves, the value he produces on the buyer's. Measured
-    # anchors are used when a league has enough client data, curation if not.
-    from app.core import markets
-
-    # Where he plays now, read from his open squad spell. `players` has no
-    # league column, so the adaptation risk asked for one and got None for
-    # every player in the database - scoring a league change on all of them,
-    # including a player assessed for his own club.
-    origen = markets.player_origin(db, player.id)
-    player_data["current_league"] = (origen or {}).get("league")
-
-    player_data["market_anchor"] = markets.anchor_for(
-        markets.player_market(db, player.id), db)
-    team_data["market_anchor"] = markets.anchor_for(
-        markets.market_of(team.league, team.country), db)
+    player_data, team_data = build_report_inputs(
+        db, player, team, org_ids, generator=report_generator)
 
     report_data = report_generator.generate_full_report(player_data, team_data, org_ids)
     # Carried through so the PDF can draw the pitch map: the profile lives on
