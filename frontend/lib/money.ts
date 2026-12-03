@@ -15,6 +15,21 @@
  * into the tiles beside them, and a reader comparing the two is entitled
  * to see one number.
  */
+/**
+ * A signed amount, where zero is a reading and not an absence.
+ *
+ * formatMoney returns a dash at or below zero, which is right for a price -
+ * no player is worth nothing - and wrong for anything that can legitimately
+ * sit at zero or go negative. A flat portfolio printed as "+\u2014": the sign
+ * came from the caller and the dash from the formatter, and between them
+ * they produced a figure that is not a number at all.
+ */
+export function formatSignedMoney(value: number | null | undefined): string {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '\u2014';
+  if (value === 0) return '\u20ac0';
+  return `${value > 0 ? '+' : '-'}${formatMoney(Math.abs(value))}`;
+}
+
 export function formatMoney(value: number | null | undefined): string {
   if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
     return '—';

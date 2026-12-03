@@ -5,7 +5,7 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceDot,
 } from 'recharts'
 import { api } from '@/lib/api'
-import { formatMoney } from '@/lib/money'
+import { formatMoney, formatSignedMoney } from '@/lib/money'
 
 const WATCHLIST_KEY = 'kumu_watchlist'
 const PORTFOLIO_KEY = 'kumu_portfolio_v2'
@@ -222,8 +222,12 @@ const Market: React.FC = () => {
           <div><span className="text-sm text-ink-soft">Holdings </span><span className="font-semibold">{money(holdingsValue)}</span></div>
           <div>
             <span className="text-sm text-ink-soft">P&amp;L </span>
-            <span className={`font-semibold ${pnl >= 0 ? 'text-field' : 'text-loss'}`}>
-              {pnl >= 0 ? '+' : '-'}{money(Math.abs(pnl))} ({pct(pnlPct)})
+            {/* Flat is neither a gain nor a loss, so it is not coloured as
+                one. The sign and the figure now come from one formatter
+                instead of being glued together here. */}
+            <span className={`font-semibold ${
+              pnl === 0 ? 'text-ink' : pnl > 0 ? 'text-field' : 'text-loss'}`}>
+              {formatSignedMoney(pnl)} ({pct(pnlPct)})
             </span>
           </div>
         </div>
