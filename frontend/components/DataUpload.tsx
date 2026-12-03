@@ -140,8 +140,13 @@ const DataUpload: React.FC = () => {
   }, [])
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
-      <div className="bg-paper-card border border-rule rounded-sm p-6">
+    /* .grid-doc, the twelve document columns: this screen has no position on
+       a pitch. Every card below spans all twelve, which is what it was
+       already doing through space-y - the difference is that it now says so,
+       and the sign-in row beneath can declare fractions of the same measure
+       instead of inventing its own. */
+    <div className="grid-doc max-w-5xl mx-auto">
+      <div className="col-span-12 bg-paper-card border border-rule rounded-sm p-6">
         <div className="flex items-start justify-between gap-4">
           <div>
             <div className="label text-clay-ink mb-3">Your data · what your own files unlock</div>
@@ -161,27 +166,31 @@ const DataUpload: React.FC = () => {
       </div>
 
       {!signedIn && (
-        <div className="bg-paper-card border border-rule rounded-sm p-6">
+        <div className="col-span-12 bg-paper-card border border-rule rounded-sm p-6">
           <h3 className="font-medium text-ink mb-1">Sign in</h3>
           <p className="text-sm text-ink-soft mb-4">
             You can check a file without an account. Saving it needs a sign-in.
           </p>
-          <div className="flex flex-wrap gap-3">
+          {/* Five, five and two of the document's twelve. These read
+              flex-1 min-w-[200px] - "whatever is left, and at least this
+              much" - which is a width the layout discovered at runtime
+              rather than one anybody chose. */}
+          <div className="grid-doc gap-3">
             <input type="email" value={email} onChange={(e) => setEmail(e.target.value)}
               placeholder="email" autoComplete="username"
-              className="flex-1 min-w-[200px] px-3 py-2 border rounded-sm text-sm" />
+              className="col-span-12 sm:col-span-5 px-3 py-2 border rounded-sm text-sm" />
             <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
               placeholder="password" autoComplete="current-password"
-              className="flex-1 min-w-[200px] px-3 py-2 border rounded-sm text-sm" />
+              className="col-span-12 sm:col-span-5 px-3 py-2 border rounded-sm text-sm" />
             <button onClick={login} disabled={busy || !email || !password}
-              className="px-4 py-2 bg-field text-paper rounded-sm text-sm hover:bg-field-dark disabled:opacity-50 flex items-center gap-2">
+              className="col-span-12 sm:col-span-2 w-full px-4 py-2 bg-field text-paper rounded-sm text-sm hover:bg-field-dark disabled:opacity-50 flex items-center justify-center gap-2">
               <LogIn className="w-4 h-4" /> Sign in
             </button>
           </div>
         </div>
       )}
 
-      <div className="bg-paper-card border border-rule rounded-sm p-6">
+      <div className="col-span-12 bg-paper-card border border-rule rounded-sm p-6">
         <div className="flex items-center justify-between mb-3">
           <h3 className="font-medium text-ink">Your file</h3>
           <div className="flex items-center gap-3">
@@ -222,7 +231,7 @@ const DataUpload: React.FC = () => {
       </div>
 
       {report && (
-        <div className="bg-paper-card border border-rule rounded-sm p-6">
+        <div className="col-span-12 bg-paper-card border border-rule rounded-sm p-6">
           <h3 className="font-medium text-ink mb-1">What this file unlocks</h3>
           <p className="text-sm text-ink-soft mb-4">
             {report.players_received} {report.players_received === 1 ? 'player' : 'players'}{report.club ? ` · ${report.club}` : ''}
@@ -258,7 +267,7 @@ const DataUpload: React.FC = () => {
       )}
 
       {result && (
-        <div className="bg-paper-card border border-rule rounded-sm p-6 border-l-4 border-ink">
+        <div className="col-span-12 bg-paper-card border border-rule rounded-sm p-6 border-l-4 border-ink">
           <h3 className="font-medium text-ink mb-2">Loaded</h3>
           <p className="text-sm text-ink-soft">
             {result.result.players_written}{' '}

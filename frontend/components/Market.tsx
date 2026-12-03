@@ -187,22 +187,26 @@ const Market: React.FC = () => {
       </div>
 
       {summary && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          <div className="border-t-2 border-ink pt-3">
+        /* Three of twelve each. The filter and portfolio rows below stay
+           flex on purpose: a toolbar is a row of content-sized controls, and
+           giving each a fraction of the document would be the grid applied
+           for its own sake. */
+        <div className="grid-doc gap-4 mb-6">
+          <div className="col-span-6 lg:col-span-3 border-t-2 border-ink pt-3">
             <div className="figure">{summary.listed_players}</div>
             <div className="label mt-2">Listed players</div>
           </div>
-          <div className="border-t-2 border-ink pt-3">
+          <div className="col-span-6 lg:col-span-3 border-t-2 border-ink pt-3">
             {/* Every price in this sum is Kumü's own derivation, so the total
                 carries the same mark each component value does. */}
             <div className="figure is-estimated">€{(summary.total_market_cap / 1e9).toFixed(2)}B</div>
             <div className="label mt-2">Market cap</div>
           </div>
-          <div className="border-t-2 border-ink pt-3">
+          <div className="col-span-6 lg:col-span-3 border-t-2 border-ink pt-3">
             <div className="figure">{summary.risers}</div>
             <div className="label mt-2">Risers</div>
           </div>
-          <div className="border-t-2 border-ink pt-3">
+          <div className="col-span-6 lg:col-span-3 border-t-2 border-ink pt-3">
             <div className="figure text-loss">{summary.fallers}</div>
             <div className="label mt-2">Fallers</div>
           </div>
