@@ -21,13 +21,17 @@ def _sanitize_metrics(metrics: dict) -> dict:
     """Replace None metric values with 0 so the matcher can do arithmetic.
 
     The pipeline intentionally stores None for metrics it cannot compute
-    (contract E.5). Coverage reporting is what keeps that visible; here we
-    only need numeric safety.
+    (contract E.5), and that None is carried through rather than flattened.
+    It used to become 0.0 here "for numeric safety", which handed the
+    scoring a measurement: not "nobody counted his tackles" but "he made
+    none". The scorers read absence themselves - calculate_performance_fit
+    has skipped a None metric and averaged the rest since it was written,
+    and never got the chance because this ran first.
     """
     clean = {}
     for category, values in (metrics or {}).items():
         if isinstance(values, dict):
-            clean[category] = {k: (0.0 if v is None else v) for k, v in values.items()}
+            clean[category] = dict(values)
     return clean
 
 

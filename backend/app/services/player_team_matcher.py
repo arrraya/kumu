@@ -185,6 +185,10 @@ class PlayerTeamMatcher:
         # squad that may be small), while the style side is measured from match
         # events, so neither should dominate the other.
         style_score = self._calculate_style_score(player, team)
+        if style_score is None:
+            # Half the component could not be read, so the other half is the
+            # whole answer rather than being averaged against a stand-in.
+            return position_match
         return position_match * 0.5 + style_score * 0.5
 
     # What "good" looks like per role, so style fit stops using one yardstick.
@@ -204,7 +208,7 @@ class PlayerTeamMatcher:
         style = team.playing_style or {}
         metrics = player.metrics or {}
         if not style or not metrics:
-            return 0.6
+            return None
 
         group = self.POSITION_GROUP.get(player.position, "midfield")
         ref = self.STYLE_REFERENCE[group]
@@ -215,21 +219,35 @@ class PlayerTeamMatcher:
 
         possession = style.get("possession")
         if possession is not None:
-            completion = passing.get("completion_rate") or 0
-            progressive = passing.get("progressive_passes_per_90") or 0
-            passing_quality = (
-                min(completion / ref["completion"], 1.0) * 0.6
-                + min(progressive / ref["progressive"], 1.0) * 0.4
-            )
-            components.append(passing_quality * possession + (1 - possession) * 0.6)
+            # A weighted mean renormalises exactly over the terms that were
+            # measured: with only completion in hand it is completion, not
+            # completion against a zero somebody never counted. These read
+            # `or 0`, which also swallowed a measured zero.
+            partes = [(passing.get("completion_rate"), ref["completion"], 0.6),
+                      (passing.get("progressive_passes_per_90"), ref["progressive"], 0.4)]
+            medidas = [(v, r, w) for v, r, w in partes
+                       if isinstance(v, (int, float)) and r > 0]
+            if medidas:
+                peso = sum(w for _, _, w in medidas)
+                passing_quality = sum(
+                    min(float(v) / r, 1.0) * w for v, r, w in medidas) / peso
+                components.append(passing_quality * possession + (1 - possession) * 0.6)
 
         pressing = style.get("pressing_intensity")
         if pressing is not None:
-            actions = (defensive.get("tackles_per_90") or 0) + (defensive.get("interceptions_per_90") or 0)
-            work_rate = min(actions / ref["actions"], 1.0)
-            components.append(work_rate * pressing + (1 - pressing) * 0.6)
+            # A sum, not a mean, so it cannot be renormalised: tackles alone
+            # do not estimate tackles plus interceptions without assuming
+            # what the missing half would have been. Both or neither.
+            tackles = defensive.get("tackles_per_90")
+            intercepts = defensive.get("interceptions_per_90")
+            if isinstance(tackles, (int, float)) and isinstance(intercepts, (int, float)):
+                work_rate = min((float(tackles) + float(intercepts)) / ref["actions"], 1.0)
+                components.append(work_rate * pressing + (1 - pressing) * 0.6)
 
-        return float(np.mean(components)) if components else 0.6
+        # None, not 0.6: the club declares a style and nothing the player
+        # carries speaks to it, which is an absence rather than a middling
+        # fit. calculate_tactical_fit leans on the positional need alone.
+        return float(np.mean(components)) if components else None
 
     # Position-aware reference values (per 90) used to normalize performance.
     # Declared curation: elite-ish targets per role, not scraped data.
@@ -288,8 +306,13 @@ class PlayerTeamMatcher:
                 scores.append(min(float(cr) / reqs["min_pass_completion"], 1.0))
         if "min_defensive_actions" in reqs and reqs["min_defensive_actions"]:
             d = player.metrics.get("defensive", {})
-            actions = (d.get("tackles_per_90") or 0) + (d.get("interceptions_per_90") or 0)
-            scores.append(min(actions / reqs["min_defensive_actions"], 1.0))
+            t, i = d.get("tackles_per_90"), d.get("interceptions_per_90")
+            # Both or neither, for the same reason as the pressing term: a
+            # club asking for a number of defensive actions cannot be
+            # answered with half of them, and `or 0` answered it with a zero.
+            if isinstance(t, (int, float)) and isinstance(i, (int, float)):
+                scores.append(
+                    min((float(t) + float(i)) / reqs["min_defensive_actions"], 1.0))
 
         role_score = float(np.mean(scores)) if scores else 0.6
         level_score = self._calculate_level_fit(player, team)
@@ -525,10 +548,14 @@ class PlayerTeamMatcher:
             position=db_player.position or "",
         )
         player.market_value = float(db_player.market_value or 0)
-        # Metrics may carry None for values the pipeline could not compute;
-        # the scoring maths needs numbers.
+        # Metrics may carry None for values the pipeline could not compute,
+        # and they travel as None. This flattened them to 0.0 because "the
+        # scoring maths needs numbers" - but a zero is a number the scoring
+        # believes, and it marked a player down for a metric nobody had
+        # measured. The same flattening lived in the matches endpoint; both
+        # are gone, and the scorers drop what was not measured instead.
         player.metrics = {
-            category: {k: (0.0 if v is None else v) for k, v in values.items()}
+            category: dict(values)
             for category, values in (db_player.metrics or {}).items()
             if isinstance(values, dict)
         }
