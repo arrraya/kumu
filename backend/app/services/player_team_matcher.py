@@ -473,10 +473,23 @@ class PlayerTeamMatcher:
         age = getattr(player, "age", None)
         if not isinstance(age, (int, float)) or isinstance(age, bool):
             age_score = 0.5
-        elif age < 30:
-            age_score = max(0.0, 1 - (age - 23) / 15)
         else:
-            age_score = 0.2
+            # Runway left, falling in a straight line between two ages that
+            # each mean something a scout can argue with - the same shape the
+            # headroom term below settled on, and for the same reason.
+            #
+            # Three things were wrong with the bands this replaces. They were
+            # unbounded above: 1 - (age - 23) / 15 floors at zero but never
+            # caps, so a seventeen-year-old scored 1.4 and the growth
+            # component came out at 1.16, which multiplied by a hundred is a
+            # match percentage above a hundred. They had a cliff: 0.6 the day
+            # before a thirtieth birthday and 0.2 the day after, a third of
+            # the score gone overnight. And past thirty they were flat, so a
+            # thirty-year-old and a thirty-eight-year-old had the same
+            # development ahead of them.
+            tramo = float(self.AGE_RUNWAY_SPENT - self.AGE_RUNWAY_FULL)
+            age_score = max(0.0, min(1.0,
+                                     (self.AGE_RUNWAY_SPENT - float(age)) / tramo))
 
         if team is None:
             return age_score * 0.4 + trend_score * 0.6
@@ -513,6 +526,14 @@ class PlayerTeamMatcher:
         )
 
         return age_score * 0.25 + trend_score * 0.35 + headroom_score * 0.40
+
+    # Where the development runway begins and ends, in years. At or below
+    # FULL a player has all of it; by SPENT a development score has nothing
+    # left to measure, whatever he is still worth on the pitch today - this
+    # term is about growth ahead, not ability now. Both are declared
+    # judgements and are meant to be argued with.
+    AGE_RUNWAY_FULL = 23
+    AGE_RUNWAY_SPENT = 36
 
     def calculate_match_score(self, player: Player, team: Team, org_ids=None) -> Dict:
         """Calculate overall match score between player and team"""
