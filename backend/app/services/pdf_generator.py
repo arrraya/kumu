@@ -743,13 +743,27 @@ class PDFReportGenerator:
         role_scores = roles.get("role_scores", {})
         if role_scores:
             elements.append(Paragraph("<b>Role Suitability:</b>", self.styles["SubSection"]))
-            elements.append(
-                Paragraph(f"Best role: {roles.get('best_role', 'Unknown')}", self.styles["BodyText"])
-            )
+            # best_role is None where the measured criteria cannot separate
+            # the roles. .get with a default does not catch that - the key is
+            # there, holding None - so the page printed "Best role: None".
+            mejor = roles.get("best_role")
+            elements.append(Paragraph(
+                f"Best role: {mejor}" if mejor
+                else (roles.get("basis") or "Best role: not assessed"),
+                self.styles["BodyText"]))
             for role, detail in role_scores.items():
                 if isinstance(detail, dict):
+                    # Points over what this source could weigh, not a bare
+                    # percentage: criteria resting on a stand-in are left out
+                    # of the score, so the denominator moves with the data.
+                    evaluables = detail.get("assessable")
+                    marca = (
+                        f"{detail.get('score', 0)} of {evaluables}"
+                        if isinstance(evaluables, (int, float))
+                        else f"{detail.get('score', 0)}"
+                    )
                     elements.append(
-                        Paragraph(f"• {role}: {detail.get('score', 0)}%", self.styles["BodyText"])
+                        Paragraph(f"• {role}: {marca}", self.styles["BodyText"])
                     )
             elements.append(Spacer(1, 0.15 * inch))
 

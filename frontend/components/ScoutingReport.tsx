@@ -93,8 +93,12 @@ interface ScoutingReportData {
       basis?: string | null;
     };
     role_suitability: {
-      best_role: string;
-      recommendation: string;
+      // Null where the measured criteria cannot separate the roles: the
+      // comparison is between intervals, and overlapping ones decide
+      // nothing. basis says which roles are still in contention.
+      best_role: string | null;
+      recommendation: string | null;
+      basis?: string | null;
     };
     tactical_flexibility: {
       primary_position: string;
@@ -807,7 +811,13 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
 
         <div className="mt-6 p-4 bg-paper-sunk rounded-sm">
           <h4 className="font-medium text-ink mb-2">Best Tactical Role</h4>
-          <p className="text-ink-soft">{report.tactical_analysis.role_suitability.recommendation}</p>
+          {/* A heading with nothing under it reads as a loading state. When
+              the roles cannot be separated, the reason takes the slot. */}
+          <p className="text-ink-soft max-w-read">
+            {report.tactical_analysis.role_suitability.recommendation
+              ?? report.tactical_analysis.role_suitability.basis
+              ?? 'Not assessed.'}
+          </p>
           
           <div className="mt-4">
             <h5 className="text-sm font-medium text-ink-soft mb-2">Position Flexibility</h5>

@@ -1518,12 +1518,35 @@ class ScoutingReportGenerator:
         clears the bar.
         """
         metrics = player_data.get("metrics", {})
+        # Every metric a role reads is one merge_metrics will fill in when the
+        # source carries nothing, and this read them without asking which was
+        # which - so a role could be scored on Kumu's own stand-ins and
+        # published as a compatibility percentage. Three other sections
+        # already consult this record; this was the fourth that should.
+        rellenos = player_data.get("metrics_filled") or {}
+
         score = 0.0
+        evaluables = 0.0   # positive points whose metric was actually measured
+        piso_pendiente = 0.0    # negative points nobody could assess
+        techo_pendiente = 0.0   # positive points nobody could assess
         factors = []
         for (category, key), threshold, points, label in criteria:
             value = metrics.get(category, {}).get(key)
-            if not isinstance(value, (int, float)) or threshold <= 0:
+            medido = (
+                key not in (rellenos.get(category) or [])
+                and isinstance(value, (int, float))
+                and threshold > 0
+            )
+            if not medido:
+                # What this criterion could still be worth, at its best and at
+                # its worst. A negative criterion describes a trait that works
+                # against the role, so unmeasured it can only cost.
+                if points > 0:
+                    techo_pendiente += points
+                else:
+                    piso_pendiente += points
                 continue
+            evaluables += max(points, 0)
             ratio = float(value) / float(threshold)
             credit = max(0.0, min((ratio - 0.5) / 1.0, 1.0))
             score += points * credit
@@ -1531,7 +1554,19 @@ class ScoutingReportGenerator:
             # they never count as a strength in the report.
             if points > 0 and ratio >= 1.0:
                 factors.append(label)
-        return {"score": max(0, round(score)), "factors": factors}
+
+        bruto = max(0, round(score))
+        return {
+            "score": bruto,
+            # The points this source could weigh at all. Naming it is what
+            # turns the score back into a fraction of something real.
+            "assessable": round(evaluables),
+            # The range the finished score must fall in once the unmeasured
+            # criteria are known. With full data the two meet at the score.
+            "floor": max(0, round(score + piso_pendiente)),
+            "ceiling": max(0, round(score + techo_pendiente)),
+            "factors": factors,
+        }
 
     def _assess_role_suitability(self, player_data: Dict, team_data: Dict) -> Dict:
         """Assess suitability for specific tactical roles"""
@@ -1543,16 +1578,59 @@ class ScoutingReportGenerator:
         for role_name, criteria in self.ROLE_DEFINITIONS.get(group, {}).items():
             role_scores[role_name] = self._score_role_from_definition(player_data, criteria)
 
-        best_role = (
-            max(role_scores.items(), key=lambda x: x[1]["score"])
-            if role_scores
-            else ("Unknown", {"score": 0})
-        )
+        # Picking the best role by raw score assumes every criterion nobody
+        # could measure scored zero, which is the same absence-as-zero the
+        # rest of this report refuses. Picking by share instead is unbiased
+        # but noisy: a role resting on one measured criterion would beat a
+        # thoroughly measured one on thin evidence, and taking the maximum
+        # over estimates of unequal precision systematically favours the
+        # noisy one.
+        #
+        # So the roles are not compared as numbers but as intervals. A role
+        # leads only when the least it can finish on is at or above the most
+        # any other can reach. With complete data every interval collapses to
+        # a point and this is the ordinary comparison; with thin data it
+        # declines, which is the honest answer rather than a ranking of
+        # guesses.
+        if not role_scores:
+            return {
+                "best_role": None,
+                "role_scores": {},
+                "recommendation": None,
+                "basis": "No roles are defined for this position.",
+            }
 
+        lider = max(role_scores.items(), key=lambda x: x[1]["floor"])
+        techo_rival = max(
+            (d["ceiling"] for n, d in role_scores.items() if n != lider[0]),
+            default=0,
+        )
+        if lider[1]["floor"] >= techo_rival:
+            return {
+                "best_role": lider[0],
+                "role_scores": role_scores,
+                "recommendation": (
+                    f"Best suited as {lider[0]}, scoring {lider[1]['score']} "
+                    f"of the {lider[1]['assessable']} points this source can "
+                    f"weigh for that role"
+                ),
+                "basis": None,
+            }
+
+        disputa = sorted(
+            n for n, d in role_scores.items()
+            if d["ceiling"] >= lider[1]["floor"]
+        )
         return {
-            "best_role": best_role[0],
+            "best_role": None,
             "role_scores": role_scores,
-            "recommendation": f"Best suited as {best_role[0]} with {best_role[1]['score']}% compatibility",
+            "recommendation": None,
+            "basis": (
+                "No best role: the criteria this source carries cannot "
+                "separate " + ", ".join(disputa) + ". Each could still finish "
+                "ahead of the others once the metrics nobody measured are "
+                "supplied."
+            ),
         }
 
     def _assess_flexibility(self, player_data: Dict) -> Dict:
