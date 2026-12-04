@@ -191,11 +191,16 @@ class TheOriginIsReadFromTheSquadSpell(unittest.TestCase):
                       "disagree about where a player plays")
 
     def test_the_endpoint_supplies_it(self):
-        """Read as a file rather than imported: the endpoint module pulls in
-        the JWT library, which a test run has no reason to need."""
+        """Read as a file rather than imported: the module pulls in the JWT
+        library, which a test run has no reason to need.
+
+        It used to be `endpoints/reports.py`. Both routes now assemble the
+        generator's input through `build_report_inputs`, so that is where
+        the key has to be set - and pointing this at the old file made it
+        fail for having been fixed."""
         ruta = os.path.join(
             os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-            "backend", "app", "api", "v1", "endpoints", "reports.py")
+            "backend", "app", "services", "report_inputs.py")
         with open(ruta, encoding="utf-8") as handle:
             fuente = handle.read()
         self.assertIn('player_data["current_league"]', fuente,

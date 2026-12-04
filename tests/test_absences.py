@@ -268,10 +268,21 @@ class AGoalkeeperWithGoalkeepingIsAssessed(unittest.TestCase):
         self.g = ScoutingReportGenerator()
         rated = keeper(performance_index=dict(WITH_INDEX))
         rated["metrics"] = dict(rated["metrics"], goalkeeping=dict(GOALKEEPING))
+        # A verdict is read off the match score, and this fixture carried
+        # none - so the test asked for a recommendation while
+        # `test_the_placeholder_match_score_does_not_reach_the_page` in this
+        # same file asked for the score to be absent. Both could only pass
+        # while `generate_full_report` invented 75.0, which is the defect
+        # that test exists to catch. The endpoint scores the player against
+        # the club before generating, so the fixture does too.
+        rated["match_score"] = 78.0
         self.report = self.g.generate_full_report(rated, CLUB)
 
     def test_a_recommendation_is_issued_again(self):
-        self.assertIsNotNone(self.report["executive_summary"]["recommendation"])
+        """The absence was in the data. Supply the goalkeeping and the score
+        and the verdict comes back - it is not the position being refused."""
+        self.assertEqual(
+            self.report["executive_summary"]["recommendation"], "RECOMMENDED")
 
     def test_the_financial_sections_work(self):
         self.assertIsNotNone(

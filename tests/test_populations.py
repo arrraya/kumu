@@ -302,10 +302,17 @@ class TheCaveatsDescribeThisReport(unittest.TestCase):
         said = self.notes(player(age=None), dict(GERMAN_CLUB))
         self.assertIn("Age is not carried", said)
 
-    def test_the_assumed_age_counts_as_absent(self):
-        """26 is what the pipeline filled in, not what a source recorded."""
-        said = self.notes(player(age=self.g.ASSUMED_AGE), dict(GERMAN_CLUB))
-        self.assertIn("Age is not carried", said)
+    def test_a_real_twenty_six_year_old_is_not_treated_as_absent(self):
+        """This test used to assert the opposite, and was right to.
+
+        The pipeline wrote 26 where a source carried no birth date, so an
+        age of 26 could not be distinguished from no age at all and the
+        caveat had to fire for both. `pipeline/load.py` now writes no age,
+        so 26 means twenty-six - and suppressing career-stage judgement for
+        every twenty-six-year-old in the database would be the new error.
+        The absent case is covered by the test above it."""
+        said = self.notes(player(age=26), dict(GERMAN_CLUB))
+        self.assertNotIn("Age is not carried", said)
 
     def test_a_budget_caveat_only_for_the_club_that_lacks_one(self):
         self.assertIn("carries no budget",
