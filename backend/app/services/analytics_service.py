@@ -174,9 +174,29 @@ def _scouting_analysis(
     if not target_team_id:
         raise ValueError("target_team_id required for scouting analysis")
 
-    team = db.query(models.Team).filter(models.Team.id == int(target_team_id)).first()
+    # Scoped, not fetched by id alone. `org_ids` was already a parameter of
+    # this function and the query ignored it, so a signed-in client could
+    # pass another tenant's team_id and receive full scouting reports
+    # generated against that club - its budget, formation, declared
+    # requirements and measured style. It is the one property this battery
+    # was written for, and the only unscoped lookup left in this file.
+    #
+    # get_scoped returns None for a row owned by somebody else, so the
+    # "not found" below covers it and a client cannot tell another tenant's
+    # ids apart from ids that do not exist.
+    from app.db.tenancy import get_scoped
+
+    team = get_scoped(db, models.Team, int(target_team_id), org_ids)
     if not team:
         raise ValueError("Target team not found")
+    # Nobody signs a player to Belgium. The single-player route refuses
+    # this; this one priced the move and recommended a negotiation window
+    # for a question that cannot be asked.
+    if (getattr(team, "team_type", None) or "club") == "national":
+        raise ValueError(
+            f"{team.name} is a national side, not a transfer destination. "
+            f"Scouting reports are generated against clubs."
+        )
 
     # The same inputs the single-player endpoint builds, from the same
     # function. This route built its own team_data and never called the

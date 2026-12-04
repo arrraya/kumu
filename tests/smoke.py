@@ -205,6 +205,20 @@ def main():
                 json={"player_id": str(pidA), "team_ids": [], "min_score": 0})
     check("B NO calcula matching con un jugador de A",
           rx.status_code == 404, f"{rx.status_code} {rx.text[:120]}")
+    # The batch analytics route looked its target club up by id with no
+    # tenant scope, so this was reachable: B's own player against A's club,
+    # which returns A's budget, formation, requirements and measured style
+    # inside a full report. B's player on purpose - with A's player the
+    # check could pass on the player guard and say nothing about the club.
+    pidB = (ids_de(hB, "Completo B") or [None])[0]
+    clubDeA = club_de(hA, "Club A")
+    if pidB and clubDeA:
+        ra = c.post("/api/v1/analytics/advanced", headers=hB, json={
+            "type": "scouting_analysis", "player_ids": [pidB],
+            "parameters": {"target_team_id": clubDeA}})
+        check("B NO genera analytics contra el club de A",
+              ra.status_code != 200 and "Club A" not in ra.text,
+              f"{ra.status_code} {ra.text[:200]}")
 
     print("\n== tolerancia a datos incompletos ==")
     clubA = club_de(hA, "Club A")

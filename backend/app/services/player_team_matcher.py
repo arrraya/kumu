@@ -574,11 +574,26 @@ class PlayerTeamMatcher:
         this method, but it did not exist — every call raised AttributeError.
         team_service swallowed it in a try/except and returned nothing;
         analytics_service surfaced it as a 500.
+
+        Both rows are fetched WITH the caller's scope. `org_ids` was already a
+        parameter and both lookups ignored it, which made this the shared
+        back door behind three endpoints that take a club id straight from
+        the request: /analytics/advanced with team_fit_analysis, the same
+        with scouting_analysis, and /analytics/predict. A signed-in client
+        could name another tenant's club and get fit scores computed against
+        its budget, formation, declared requirements and measured style - the
+        financial component is a ratio against that budget, so the breakdown
+        carries the number out.
+
+        All four call sites already pass org_ids, so get_scoped failing
+        closed on a missing scope cannot degrade a legitimate call: it turns
+        a caller that forgot into an error instead of a leak.
         """
         from app.db import models  # local import avoids a circular dependency
+        from app.db.tenancy import get_scoped
 
-        db_player = db.query(models.Player).filter(models.Player.id == int(player_id)).first()
-        db_team = db.query(models.Team).filter(models.Team.id == int(team_id)).first()
+        db_player = get_scoped(db, models.Player, int(player_id), org_ids)
+        db_team = get_scoped(db, models.Team, int(team_id), org_ids)
         if not db_player or not db_team:
             return {
                 "overall_score": 0.0,
