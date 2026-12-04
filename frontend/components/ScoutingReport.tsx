@@ -133,15 +133,21 @@ interface ScoutingReportData {
   };
   market_analysis: {
     current_market_value: number | null;
+    // Null for a player with neither a price nor an index: there is
+    // nothing to value and `_no_market_analysis` says so in `basis`. Typed
+    // non-null, reading `.assessment` off it took the whole tab down for
+    // five of the hundred and one A-League players.
     value_assessment: {
       assessment: string;
       // Null where no return was computed: the verdict needs one, and
       // _value_recommendation says so rather than guessing.
       recommendation: string | null;
-      value_ratio: number;
+      // Null when both sides of the ratio are Kumu's own estimate from the
+      // same formula: the comparison measures the formula, not the player.
+      value_ratio: number | null;
       vs_comparables: string | null;
       basis?: string | null;
-    };
+    } | null;
     // Both null together for a player with no age: the projection is a
     // statement about career stage, and the return reads the projection's
     // third year as the resale. Typed non-null, Object.entries(null) took
@@ -982,6 +988,23 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
   };
 
   const renderMarketAnalysis = () => {
+    const tasacion = report.market_analysis.value_assessment
+    // No price and no index: there is no section to draw, only the reason.
+    // The same move the physical profile makes when a source carries no
+    // tracking - the shape of the absence, not a figure derived from a
+    // stand-in index of 50.
+    if (!tasacion) {
+      return (
+        <div className="border border-dashed border-rule-strong p-6 max-w-read">
+          <h4 className="label mb-2">Market analysis — not assessed</h4>
+          <p className="text-sm text-ink-soft">
+            {report.market_analysis.basis
+              ?? 'This player has no market value and no performance index to derive one from.'}
+          </p>
+        </div>
+      );
+    }
+
     const proyeccion = report.market_analysis.value_projections
     const roi = report.market_analysis.roi_analysis
     const projectionData = Object.entries(proyeccion ?? {}).map(([year, data]) => ({
@@ -1004,7 +1027,7 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
               <div className="text-sm text-ink-soft mt-1">Current Value</div>
             </div>
             <div className="col-span-6 md:col-span-2 bg-field-wash p-4 rounded-sm text-center">
-              <div className="text-2xl font-bold text-field">{report.market_analysis.value_assessment.assessment}</div>
+              <div className="text-2xl font-bold text-field">{tasacion.assessment}</div>
               <div className="text-sm text-ink-soft mt-1">Value Assessment</div>
               {/* The verdict compares a Kumu estimate against other Kumu
                   estimates — no observed fee is involved. Saying so is the
@@ -1055,16 +1078,16 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
                  <div className="flex justify-between items-center gap-4">
                    <span className="text-ink-soft">vs valued peers</span>
                    <span className="font-medium tabular">
-                     {report.market_analysis.value_assessment.vs_comparables ?? '—'}
+                     {tasacion.vs_comparables ?? '—'}
                    </span>
                  </div>
                  {/* The comparison is against Kumü's own valuations of other
                      players, not against transfers. The row used to be
                      labelled "vs Comparable Transfers" two panels below a
                      caveat saying no observed fee enters any calculation. */}
-                 {report.market_analysis.value_assessment.basis && (
+                 {tasacion.basis && (
                    <p className="mt-2 text-xs text-ink-faint">
-                     {report.market_analysis.value_assessment.basis}
+                     {tasacion.basis}
                    </p>
                  )}
                </div>
@@ -1080,11 +1103,11 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
                </div>
              </div>
              
-             {report.market_analysis.value_assessment.recommendation && (
+             {tasacion.recommendation && (
                <div className="mt-4 p-4 bg-flag-wash rounded-sm">
                  <p className="text-sm text-flag">
                    <span className="font-medium">Recommendation:</span>{' '}
-                   {report.market_analysis.value_assessment.recommendation}
+                   {tasacion.recommendation}
                  </p>
                </div>
              )}

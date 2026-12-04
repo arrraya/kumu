@@ -109,8 +109,14 @@ class ComparisonAnalysis(BaseModel):
 
 
 class RiskAssessment(BaseModel):
-    overall_risk_level: str
-    risk_score: float
+    # Both null when not one of the risks could be scored. The generator
+    # already writes the honest basis for that case ("No risk could be
+    # assessed from this source.") and the gauge already draws the absence
+    # panel, so this model was the only thing in the way - turning a report
+    # Kumu knows how to produce into a 500 at validation. Seventh time a
+    # field the generator leaves absent was declared non-null here.
+    overall_risk_level: Optional[str] = None
+    risk_score: Optional[float] = None
     risk_factors: Dict[str, Dict[str, Any]]
     mitigation_plan: List[str]
     # How many of the five risks the score actually averaged, named one by
