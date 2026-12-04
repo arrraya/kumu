@@ -5,6 +5,7 @@ request can be attributed to an organisation, because that is what makes
 "your players" mean anything.
 """
 import hashlib
+import logging
 import os
 from datetime import datetime, timedelta
 from typing import Optional
@@ -22,9 +23,41 @@ ALGORITHM = "HS256"
 TOKEN_TTL_HOURS = 12
 PUBLIC_SLUG = "public"
 
-# Set JWT_SECRET in the environment. The fallback exists so a local checkout
-# runs, and is deliberately obvious in logs if it ever reaches production.
-SECRET_KEY = os.environ.get("JWT_SECRET", "insecure-development-secret-change-me")
+# Set JWT_SECRET in the environment.
+#
+# The fallback below exists so a local checkout runs. The comment here used
+# to say it was "deliberately obvious in logs if it ever reaches production"
+# and nothing logged anything, so the one safeguard it claimed did not
+# exist. arrraya/kumu is a public repository: the string is readable by
+# anybody, so a deployment without JWT_SECRET lets a stranger sign a token
+# for any organisation and write to it.
+#
+# Precise on purpose. A deployment that sets JWT_SECRET is untouched. One
+# that does not, and says it is production, refuses to start rather than
+# serving forgeable tokens. A local checkout still runs, and now says so
+# every time.
+_SECRETO_DEV = "insecure-development-secret-change-me"
+SECRET_KEY = os.environ.get("JWT_SECRET") or _SECRETO_DEV
+
+if SECRET_KEY == _SECRETO_DEV:
+    _en_produccion = bool(
+        os.environ.get("RAILWAY_ENVIRONMENT")
+        or os.environ.get("RAILWAY_PROJECT_ID")
+        or (os.environ.get("ENV") or "").lower() in ("production", "prod")
+        or (os.environ.get("ENVIRONMENT") or "").lower() in ("production", "prod")
+    )
+    if _en_produccion:
+        raise RuntimeError(
+            "JWT_SECRET is not set and this looks like a deployed "
+            "environment. The development fallback is published in a public "
+            "repository, so serving with it would let anybody sign a token "
+            "for any organisation. Set JWT_SECRET and redeploy."
+        )
+    logging.getLogger(__name__).warning(
+        "JWT_SECRET is not set: using the development fallback, which is "
+        "published in a public repository. Fine for a local checkout, never "
+        "for anything reachable from outside this machine."
+    )
 
 # auto_error=False so anonymous callers reach the endpoint instead of being
 # rejected: the public dataset stays browsable without an account, which is
