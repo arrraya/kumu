@@ -41,8 +41,13 @@ SECRET_KEY = os.environ.get("JWT_SECRET") or _SECRETO_DEV
 
 if SECRET_KEY == _SECRETO_DEV:
     _en_produccion = bool(
+        # Railway's own documented variables, present in every build and
+        # deployment. RAILWAY_ENVIRONMENT is the older name and may not be
+        # set on newer projects, so it is not relied on alone.
         os.environ.get("RAILWAY_ENVIRONMENT")
+        or os.environ.get("RAILWAY_ENVIRONMENT_NAME")
         or os.environ.get("RAILWAY_PROJECT_ID")
+        or os.environ.get("RAILWAY_SERVICE_ID")
         or (os.environ.get("ENV") or "").lower() in ("production", "prod")
         or (os.environ.get("ENVIRONMENT") or "").lower() in ("production", "prod")
     )
