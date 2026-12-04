@@ -162,6 +162,34 @@ def main():
     check("carga del cliente A", rA.status_code == 200, rA.text[:120])
     check("carga del cliente B", rB.status_code == 200, rB.text[:120])
 
+    print("\n== procedencia del precio ==")
+    # The payload carries market_value 800000 of its own, so this exercises
+    # the half of tests/test_price_source.py that cannot run without an
+    # engine: a price the client supplied has to be stamped as the client's,
+    # or the next pipeline run overwrites it with arithmetic and says
+    # nothing. Read straight from the column, because the whole point is
+    # what landed in the row rather than what the response said.
+    from sqlalchemy import text as _sql
+
+    from app.db.database import SessionLocal as _Session
+
+    _s = _Session()
+    try:
+        filas = _s.execute(_sql(
+            "SELECT name, market_value, market_value_source FROM players "
+            "WHERE name = ANY(:n)"), {"n": ["Completo A", "Completo B"]}).fetchall()
+        porNombre = {f[0]: (f[1], f[2]) for f in filas}
+        for etiqueta in ("Completo A", "Completo B"):
+            precio, origen = porNombre.get(etiqueta, (None, None))
+            check(f"el precio de {etiqueta} se guarda como del cliente",
+                  origen == "client",
+                  f"origen {origen!r}, precio {precio!r}")
+            check(f"y es el precio que mando el cliente ({etiqueta})",
+                  precio is not None and abs(float(precio) - 800000.0) < 1.0,
+                  f"precio {precio!r}")
+    finally:
+        _s.close()
+
     print("\n== aislamiento entre clientes ==")
     nombresA = {p["name"] for p in c.get("/api/v1/players/?limit=500", headers=hA).json()}
     nombresB = {p["name"] for p in c.get("/api/v1/players/?limit=500", headers=hB).json()}

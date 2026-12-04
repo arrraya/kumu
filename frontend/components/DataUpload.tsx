@@ -52,6 +52,13 @@ const EJEMPLO = {
 const DataUpload: React.FC = () => {
   const [raw, setRaw] = useState('')
   const [report, setReport] = useState<any>(null)
+  // The exact text the report and the result describe. A boolean "it was
+  // checked" could outlive the thing it was checked against: validate file
+  // A, load file B, and Save stayed enabled while the panel still listed
+  // what A unlocked - so the file that reached Kumu was never the file the
+  // screen reported on. Binding the verdict to its subject makes that
+  // state impossible to express rather than something to remember to clear.
+  const [sello, setSello] = useState<string | null>(null)
   const [result, setResult] = useState<any>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -76,6 +83,9 @@ const DataUpload: React.FC = () => {
       return undefined // distinct from null: present but unparseable
     }
   }, [raw])
+
+  // Whether what is on screen still describes what is in the box.
+  const vigente = sello !== null && sello === raw
 
   const login = useCallback(async () => {
     setError(null)
@@ -105,8 +115,10 @@ const DataUpload: React.FC = () => {
     setBusy(true)
     try {
       setReport(await apiService.ingest.validate(parsed))
+      setSello(raw)
     } catch (e: any) {
       setReport(null)
+      setSello(null)
       const detail = e?.response?.data?.detail
       setError(
         Array.isArray(detail)
@@ -116,7 +128,7 @@ const DataUpload: React.FC = () => {
     } finally {
       setBusy(false)
     }
-  }, [parsed])
+  }, [parsed, raw])
 
   const upload = useCallback(async () => {
     setError(null)
@@ -218,11 +230,18 @@ const DataUpload: React.FC = () => {
             className="px-4 py-2 border border-ink text-field-dark rounded-sm text-sm hover:bg-field-wash disabled:opacity-50">
             Check
           </button>
-          <button onClick={upload} disabled={busy || !parsed || !report || !signedIn}
+          <button onClick={upload} disabled={busy || !parsed || !report || !vigente || !signedIn}
             className="px-4 py-2 bg-field text-paper rounded-sm text-sm hover:bg-field-dark disabled:opacity-50 flex items-center gap-2">
             <Upload className="w-4 h-4" /> Save to Kumü
           </button>
         </div>
+        {report && !vigente && (
+          <p className="text-sm text-ink-soft mt-3 flex items-start gap-2">
+            <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
+            This text has changed since it was checked. Check it again before
+            saving: the last report described the previous version.
+          </p>
+        )}
         {error && (
           <p className="text-sm text-loss mt-3 flex items-start gap-2">
             <XCircle className="w-4 h-4 mt-0.5 shrink-0" /> {error}
@@ -230,7 +249,7 @@ const DataUpload: React.FC = () => {
         )}
       </div>
 
-      {report && (
+      {report && vigente && (
         <div className="col-span-12 bg-paper-card border border-rule rounded-sm p-6">
           <h3 className="font-medium text-ink mb-1">What this file unlocks</h3>
           <p className="text-sm text-ink-soft mb-4">
@@ -266,7 +285,7 @@ const DataUpload: React.FC = () => {
         </div>
       )}
 
-      {result && (
+      {result && vigente && (
         <div className="col-span-12 bg-paper-card border border-rule rounded-sm p-6 border-l-4 border-ink">
           <h3 className="font-medium text-ink mb-2">Loaded</h3>
           <p className="text-sm text-ink-soft">
