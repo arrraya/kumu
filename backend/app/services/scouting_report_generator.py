@@ -812,7 +812,7 @@ class ScoutingReportGenerator:
                 # is a measurement.
                 "origin": ("measured"
                            if (self._has_market_value(player_data)
-                               and player_data.get("market_value_source") == "client")
+                               and self._declared_price(player_data))
                            else "estimated"),
             })
 
@@ -2266,18 +2266,18 @@ class ScoutingReportGenerator:
     def _declared_price(datos: Optional[Dict]) -> bool:
         """Whether this row's price came from outside Kumü.
 
-        `players.market_value` is a bare Float with no provenance. For the
-        public population `pipeline/load.py` computed it from the index -
+        `players.market_value` is a bare Float. For the public population
+        `pipeline/load.py` computed it from the index -
 
             base = 5_000_000 + (max(0.0, value - 50) ** 1.8) * 90_000
 
-        - and nothing in the row distinguishes that from a figure a client
-        supplied. The key below is the switch, and the column that would set
-        it does not exist yet: `players.market_value_source`, stamped by the
-        ingest when a record arrives carrying its own price. Until then this
-        is False for every row, which is the correct answer rather than a
-        placeholder - today no price in this database was put there by
-        anybody but Kumü.
+        - and nothing in the figure itself tells that apart from a price a
+        client supplied. `players.market_value_source` carries the
+        difference: the ingest stamps 'client' when a record arrives with
+        its own price, the pipeline stamps 'kumu_estimate', and a row loaded
+        before the column existed stays NULL. Only 'client' is a
+        measurement. NULL is unknown provenance, which is not an estimate
+        either, but is read here the same way: not a measurement.
         """
         return ((datos or {}).get("market_value_source") or "").lower() == "client"
 
@@ -3917,6 +3917,10 @@ class ScoutingReportGenerator:
             "nationality": player.nationality,
             "current_team": getattr(player, "current_team", None),
             "market_value": getattr(player, "market_value", None),
+            # Which of the two writers put that price there. Without it the
+            # report cannot tell a figure the client measured from one Kumu
+            # derived, and priced both as if somebody had observed them.
+            "market_value_source": getattr(player, "market_value_source", None),
             "source": getattr(player, "source", None),
             # None when Kumü has none. A stand-in of 70 - "the typical
             # player" - defeated every `_has_index` guard below: the report

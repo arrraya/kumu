@@ -66,6 +66,13 @@ class Player(Base):
     nationality = Column(String)
     current_team = Column(String)
     market_value = Column(Float)
+    # Where that price came from: 'client' when the record arrived carrying
+    # its own figure, 'kumu_estimate' when pipeline/load.py derived it from
+    # the performance index, NULL when nobody recorded the provenance.
+    # Without this column a client's measured price and Kumu's own estimate
+    # are the same bare Float, and the pipeline overwrote the first with the
+    # second on every run, in silence.
+    market_value_source = Column(String, index=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 

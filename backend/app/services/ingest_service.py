@@ -254,11 +254,49 @@ def prepare_player(record: PlayerRecord, reference: "Reference",
         "current_team": record.current_team,
         "age": record.age,
         "market_value": record.market_value,
+        # Stamped here because this is the only place that can know: the
+        # record either carried its own price or it did not. A later payload
+        # that omits the price is not a payload retracting it, so the UPSERT
+        # below keeps whatever provenance the row already had.
+        "market_value_source": "client" if record.market_value is not None else None,
         "performance_index": index,
         "metrics": metrics,
         "performance_history": history,
         "organization_id": org_id,
     }
+
+
+UPSERT_PLAYERS = """
+            INSERT INTO players (external_id, name, age, position, nationality,
+                                 current_team, market_value, market_value_source,
+                                 performance_index,
+                                 metrics, performance_history, organization_id,
+                                 source)
+            VALUES (:external_id, :name, :age, :position, :nationality,
+                    :current_team, :market_value, :market_value_source,
+                    CAST(:performance_index AS JSON), CAST(:metrics AS JSON),
+                    CAST(:performance_history AS JSON), :organization_id,
+                    :source)
+            ON CONFLICT (external_id) DO UPDATE SET
+                source = EXCLUDED.source,
+                name = EXCLUDED.name, age = EXCLUDED.age,
+                position = EXCLUDED.position, nationality = EXCLUDED.nationality,
+                current_team = EXCLUDED.current_team,
+                -- COALESCE, not EXCLUDED: a payload that says nothing about
+                -- the price leaves both the price and its provenance alone.
+                market_value = COALESCE(EXCLUDED.market_value,
+                                        players.market_value),
+                market_value_source = COALESCE(EXCLUDED.market_value_source,
+                                               players.market_value_source),
+                performance_index = EXCLUDED.performance_index,
+                metrics = EXCLUDED.metrics,
+                performance_history = EXCLUDED.performance_history,
+                updated_at = NOW()
+"""
+"""The statement the ingest runs, named so a test can run the same
+one beside the pipeline's. Between them they decide who owns a
+price, and that decision is only as good as a test that exercises
+both halves against a real engine."""
 
 
 def ingest(db: Session, payload: IngestPayload, org_id: int,
@@ -277,27 +315,7 @@ def ingest(db: Session, payload: IngestPayload, org_id: int,
     ))
 
     for row in prepared:
-        db.execute(text("""
-            INSERT INTO players (external_id, name, age, position, nationality,
-                                 current_team, market_value, performance_index,
-                                 metrics, performance_history, organization_id,
-                                 source)
-            VALUES (:external_id, :name, :age, :position, :nationality,
-                    :current_team, :market_value,
-                    CAST(:performance_index AS JSON), CAST(:metrics AS JSON),
-                    CAST(:performance_history AS JSON), :organization_id,
-                    :source)
-            ON CONFLICT (external_id) DO UPDATE SET
-                source = EXCLUDED.source,
-                name = EXCLUDED.name, age = EXCLUDED.age,
-                position = EXCLUDED.position, nationality = EXCLUDED.nationality,
-                current_team = EXCLUDED.current_team,
-                market_value = EXCLUDED.market_value,
-                performance_index = EXCLUDED.performance_index,
-                metrics = EXCLUDED.metrics,
-                performance_history = EXCLUDED.performance_history,
-                updated_at = NOW()
-        """), {
+        db.execute(text(UPSERT_PLAYERS), {
             **row,
             # SQL NULL, not the JSON value null. json.dumps(None) is the
             # string "null", which CAST(... AS JSON) stores as a JSON null -

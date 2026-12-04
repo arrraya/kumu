@@ -20,6 +20,10 @@ from sqlalchemy import create_engine, text
 from statsbombpy import sb
 from tqdm import tqdm
 
+# The price formula and the players UPSERT live in pricing.py so the
+# migration and the tests can reach them without this file's scraping deps.
+from pricing import UPSERT_PLAYERS, estimate_market_value
+
 CACHE_DIR = os.path.join(os.path.dirname(__file__), ".cache")
 MIN_MINUTES = 180          # at least ~2 full matches for stable metrics
 # No age is written. The generator has an assumed age for the places where the
@@ -32,22 +36,6 @@ LEAGUE_LABEL = "World Cup 2022"
 # Namespaces the identifier by source, so a future provider feed can coexist
 # with this one without ids colliding.
 SOURCE_PREFIX = "wc2022"
-
-
-def estimate_market_value(perf_index: dict | None) -> float:
-    """Kumu-estimated market value (euros) derived from performance index.
-
-    Simple, transparent model: base 5M, up to ~80M for elite index values,
-    small bonus for positive trend. This is a product feature (declared
-    estimate), not scraped market data.
-    """
-    if not perf_index:
-        return 5_000_000.0
-    value = perf_index["value"]            # 0-100
-    trend = perf_index.get("trend", 0.0)
-    base = 5_000_000 + (max(0.0, value - 50) ** 1.8) * 90_000
-    trend_bonus = max(0.0, trend) * 2_000_000
-    return round(min(base + trend_bonus, 120_000_000), 0)
 
 
 def fetch_player_countries() -> dict:
@@ -146,29 +134,7 @@ def main():
         ))
 
         for r in rows:
-            conn.execute(text("""
-                INSERT INTO players (external_id, name, age, position, nationality,
-                                     current_team, market_value, performance_index,
-                                     metrics, performance_history, spatial_profile)
-                VALUES (:external_id, :name, :age, :position, :nationality,
-                        :current_team, :market_value,
-                        CAST(:performance_index AS JSON),
-                        CAST(:metrics AS JSON),
-                        CAST(:performance_history AS JSON),
-                        CAST(:spatial_profile AS JSON))
-                ON CONFLICT (external_id) DO UPDATE SET
-                    name = EXCLUDED.name,
-                    age = EXCLUDED.age,
-                    position = EXCLUDED.position,
-                    nationality = EXCLUDED.nationality,
-                    current_team = EXCLUDED.current_team,
-                    market_value = EXCLUDED.market_value,
-                    performance_index = EXCLUDED.performance_index,
-                    metrics = EXCLUDED.metrics,
-                    spatial_profile = EXCLUDED.spatial_profile,
-                    performance_history = EXCLUDED.performance_history,
-                    updated_at = NOW()
-            """), {
+            conn.execute(text(UPSERT_PLAYERS), {
                 **r,
                 "performance_index": json.dumps(r["performance_index"]),
                 "spatial_profile": json.dumps(r.get("spatial_profile")),
