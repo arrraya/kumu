@@ -4,11 +4,22 @@ from datetime import datetime
 
 
 class MatchScore(BaseModel):
+    # `overall` is always a number: the tactical component reads the club's
+    # squad rather than the player's metrics, so the total never loses every
+    # term. The four components are not - any one of them is None where
+    # nothing could be read, and declaring them non-null turned a score the
+    # matcher computed honestly into a 500 at validation.
     overall: float = Field(..., ge=0, le=100)
-    tactical: float = Field(..., ge=0, le=100)
-    performance: float = Field(..., ge=0, le=100)
-    financial: float = Field(..., ge=0, le=100)
-    growth: float = Field(..., ge=0, le=100)
+    tactical: Optional[float] = Field(None, ge=0, le=100)
+    performance: Optional[float] = Field(None, ge=0, le=100)
+    financial: Optional[float] = Field(None, ge=0, le=100)
+    growth: Optional[float] = Field(None, ge=0, le=100)
+    # What share of the score was read, and which components were not. The
+    # overall figure looks identical whether it averaged four components or
+    # one, so a card that prints it without this is printing a number the
+    # reader cannot weigh.
+    weight_assessed: Optional[float] = Field(None, ge=0, le=1)
+    components_missing: List[str] = Field(default_factory=list)
 
 
 class MatchOffer(BaseModel):

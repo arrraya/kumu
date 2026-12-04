@@ -68,11 +68,20 @@ export interface PerformanceIndex {
   }
   
   export interface MatchScore {
+    // Always a number: the tactical component reads the club's squad, not
+    // the player's metrics, so the total never loses every term.
     overall: number;
-    tactical: number;
-    performance: number;
-    financial: number;
-    growth: number;
+    // Null where nothing could be read. Typed non-null, `.toFixed(1)` on
+    // one of them took the card down for every player with incomplete data.
+    tactical: number | null;
+    performance: number | null;
+    financial: number | null;
+    growth: number | null;
+    // What share of the fit the matcher could actually read, 0-1. The
+    // overall figure looks identical whether it averaged four components
+    // or one.
+    weight_assessed?: number | null;
+    components_missing?: string[];
   }
   
   export interface Match {

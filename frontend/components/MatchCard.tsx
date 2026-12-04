@@ -58,15 +58,20 @@ const MatchCard: React.FC<{
 
       <div className="mt-4 space-y-1.5">
         {COMPONENTS.map(([label, key]) => {
-          const v = match.score[key] as number;
+          const v = match.score[key];
+          // A component nobody could measure is a dash and an empty track,
+          // not a zero-length bar: a bar at 0% reads as "measured, and bad".
+          const medido = typeof v === 'number' && Number.isFinite(v);
           return (
             <div key={key} className="flex items-center gap-3 text-xs">
               <span className="w-20 shrink-0 text-ink-faint">{label}</span>
-              <span className="flex-1 h-1.5 bg-paper-sunk">
+              <span className={`flex-1 h-1.5 ${medido ? 'bg-paper-sunk' : 'border-b border-dashed border-rule-strong'}`}>
+                {medido && (
                 <span
                   className="block h-full bg-field"
                   style={{ width: `${Math.max(0, Math.min(100, v))}%` }}
                 />
+                )}
               </span>
               {/* One decimal, because that is the resolution these components
                   actually have. Rounded to whole numbers, Manchester City's
@@ -75,11 +80,28 @@ const MatchCard: React.FC<{
                   two clubs' expected levels differ by one point and that is
                   precisely what this is meant to show. */}
               <span className="w-10 text-right text-ink-soft tabular">
-                {v.toFixed(1)}
+                {medido ? v.toFixed(1) : '—'}
               </span>
             </div>
           );
         })}
+        {/* The overall figure above reads the same whether it averaged four
+            components or one, so the card says which it was. Named rather
+            than counted: a fit computed without financial fit is a
+            different claim from one computed without growth. */}
+        {(() => {
+          const ausentes = COMPONENTS
+            .filter(([, key]) => !(typeof match.score[key] === 'number'
+                                   && Number.isFinite(match.score[key] as number)))
+            .map(([label]) => label.toLowerCase());
+          if (ausentes.length === 0) return null;
+          return (
+            <p className="text-xs text-ink-faint pt-1 leading-snug">
+              Read on {COMPONENTS.length - ausentes.length} of {COMPONENTS.length}{' '}
+              components; {ausentes.join(' and ')} could not be measured.
+            </p>
+          );
+        })()}
       </div>
 
       {isSelected && (

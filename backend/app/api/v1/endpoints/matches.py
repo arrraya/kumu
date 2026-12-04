@@ -133,6 +133,8 @@ async def calculate_matches(
                 performance=breakdown["performance_match"],
                 financial=breakdown["financial_fit"],
                 growth=breakdown["growth_potential"],
+                weight_assessed=result.get("weight_assessed"),
+                components_missing=result.get("components_missing") or [],
             ),
             offer=match_schemas.MatchOffer(
                 minimum=reference_value * 0.8,
@@ -320,6 +322,8 @@ async def search_for_team(
                 performance=breakdown["performance_match"],
                 financial=breakdown["financial_fit"],
                 growth=breakdown["growth_potential"],
+                weight_assessed=scored.get("weight_assessed"),
+                components_missing=scored.get("components_missing") or [],
             ),
             criteria=criteria,
             coverage=round(covered, 3),

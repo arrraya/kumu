@@ -675,7 +675,28 @@ class PlayerTeamMatcher:
             "financial_fit": "financial fit",
             "growth_potential": "growth potential",
         }
-        ranked = sorted(breakdown.items(), key=lambda kv: kv[1], reverse=True)
+        # Only the components that were read. Since 1ae15b6 a component
+        # nobody could measure arrives as None instead of a neutral guess,
+        # and sorting None against floats raises TypeError - a 500 on
+        # /matches/calculate for every player with incomplete data.
+        # tests/smoke.py caught it against production, twice.
+        medidos = [(k, v) for k, v in breakdown.items()
+                   if isinstance(v, (int, float)) and not isinstance(v, bool)]
+        ausentes = [labels.get(k, k.replace("_", " "))
+                    for k, v in breakdown.items()
+                    if not (isinstance(v, (int, float))
+                            and not isinstance(v, bool))]
+        if not medidos:
+            return ("No assessment - %s vs %s: not one component could be "
+                    "read." % (player.name, team.name))
+        # Named, not counted. "Scored on 2 of 4" leaves the reader to guess
+        # which two, and the answer changes what the figure means: a fit
+        # computed without financial fit is a different claim from one
+        # computed without growth.
+        cola = ("" if not ausentes else
+                " Scored on %d of %d components: %s could not be read."
+                % (len(medidos), len(breakdown), ", ".join(sorted(ausentes))))
+        ranked = sorted(medidos, key=lambda kv: kv[1], reverse=True)
         best_key, best_val = ranked[0]
         worst_key, worst_val = ranked[-1]
         best = labels.get(best_key, best_key.replace("_", " "))
@@ -688,4 +709,5 @@ class PlayerTeamMatcher:
                 f"strongest on {best} ({best_val:.0f}), "
                 f"weakest on {worst} ({worst_val:.0f})"
             )
-        return f"{strength} match ({overall:.0f}) - {player.name} at {team.name}: {detail}"
+        return (f"{strength} match ({overall:.0f}) - {player.name} at "
+                f"{team.name}: {detail}.{cola}")
