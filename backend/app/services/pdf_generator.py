@@ -621,6 +621,16 @@ class PDFReportGenerator:
             )
         )
         elements.append(summary_table)
+
+        # How much of the match score could be read, when it was less than
+        # all of it. The on-screen report prints this under the figure; the
+        # PDF left it out, so a figure measured on half its components looked
+        # the same on paper as one measured on all four. Silent at full
+        # coverage, exactly as the generator leaves it.
+        match_basis = data.get("match_basis")
+        if match_basis:
+            elements.append(Paragraph(match_basis, self.styles["Caveat"]))
+
         elements.append(Spacer(1, 0.2 * inch))
 
         # Executive statement
