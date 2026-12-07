@@ -286,17 +286,38 @@ class PDFReportGenerator:
         return d
 
     def _percentiles_from(self, report_data: Dict[str, Any]) -> list:
-        """Pull whatever percentiles the report carries, in a stable order."""
+        """Pull whatever percentiles the report carries, in a stable order.
+
+        The per-metric percentiles live under position_specific_analysis -
+        one block per category, each metric a dict carrying its "percentile".
+        This used to look only for percentile_rankings / percentiles /
+        metric_percentiles, none of which the generator produces, so the
+        chart always fell through to the single Overall bar at the bottom: a
+        percentile chart with one bar. A metric with no benchmark carries a
+        None percentile and is left out rather than drawn at zero.
+        """
         stats = report_data.get("statistical_overview") or {}
         salida = []
-        for clave in ("percentile_rankings", "percentiles", "metric_percentiles"):
-            bloque = stats.get(clave)
-            if isinstance(bloque, dict):
-                for nombre, valor in bloque.items():
-                    v = valor.get("percentile") if isinstance(valor, dict) else valor
+        psa = stats.get("position_specific_analysis")
+        if isinstance(psa, dict):
+            for metrics in psa.values():
+                if not isinstance(metrics, dict):
+                    continue
+                for nombre, info in metrics.items():
+                    v = info.get("percentile") if isinstance(info, dict) else None
                     if isinstance(v, (int, float)):
                         salida.append((nombre.replace("_", " ").capitalize(), v))
-                break
+        # Older reports, still opened by GET /{id}, carried a flat block.
+        if not salida:
+            for clave in ("percentile_rankings", "percentiles", "metric_percentiles"):
+                bloque = stats.get(clave)
+                if isinstance(bloque, dict):
+                    for nombre, valor in bloque.items():
+                        v = valor.get("percentile") if isinstance(valor, dict) else valor
+                        if isinstance(v, (int, float)):
+                            salida.append((nombre.replace("_", " ").capitalize(), v))
+                    break
+        # Last resort: a single Overall bar from the league comparison.
         comp = (report_data.get("comparison_analysis") or {}).get("league_comparison") or {}
         if not salida and isinstance(comp.get("league_percentile"), (int, float)):
             salida.append(("Overall", comp["league_percentile"]))
