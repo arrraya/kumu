@@ -1625,8 +1625,10 @@ class ScoutingReportGenerator:
         # noisy one.
         #
         # So the roles are not compared as numbers but as intervals. A role
-        # leads only when the least it can finish on is at or above the most
-        # any other can reach. With complete data every interval collapses to
+        # leads only when the least it can finish on is strictly above the
+        # most any other can reach - at or above would let a role whose worst
+        # case ties another's best case win, and max() would then break that
+        # tie by dictionary order. With complete data every interval collapses to
         # a point and this is the ordinary comparison; with thin data it
         # declines, which is the honest answer rather than a ranking of
         # guesses.
@@ -1643,7 +1645,7 @@ class ScoutingReportGenerator:
             (d["ceiling"] for n, d in role_scores.items() if n != lider[0]),
             default=0,
         )
-        if lider[1]["floor"] >= techo_rival:
+        if lider[1]["floor"] > techo_rival:
             return {
                 "best_role": lider[0],
                 "role_scores": role_scores,
