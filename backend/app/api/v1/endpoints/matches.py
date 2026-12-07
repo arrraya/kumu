@@ -18,7 +18,8 @@ matcher = PlayerTeamMatcher()
 
 
 def _sanitize_metrics(metrics: dict) -> dict:
-    """Replace None metric values with 0 so the matcher can do arithmetic.
+    """Keep each metric category's dict as the row carries it, None values
+    and all - the one thing it must NOT do is flatten them.
 
     The pipeline intentionally stores None for metrics it cannot compute
     (contract E.5), and that None is carried through rather than flattened.

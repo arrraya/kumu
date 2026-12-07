@@ -223,14 +223,14 @@ class PlayerTeamMatcher:
             # measured: with only completion in hand it is completion, not
             # completion against a zero somebody never counted. These read
             # `or 0`, which also swallowed a measured zero.
-            partes = [(passing.get("completion_rate"), ref["completion"], 0.6),
-                      (passing.get("progressive_passes_per_90"), ref["progressive"], 0.4)]
-            medidas = [(v, r, w) for v, r, w in partes
-                       if isinstance(v, (int, float)) and r > 0]
-            if medidas:
-                peso = sum(w for _, _, w in medidas)
+            terms = [(passing.get("completion_rate"), ref["completion"], 0.6),
+                     (passing.get("progressive_passes_per_90"), ref["progressive"], 0.4)]
+            measured = [(v, r, w) for v, r, w in terms
+                        if isinstance(v, (int, float)) and r > 0]
+            if measured:
+                weight = sum(w for _, _, w in measured)
                 passing_quality = sum(
-                    min(float(v) / r, 1.0) * w for v, r, w in medidas) / peso
+                    min(float(v) / r, 1.0) * w for v, r, w in measured) / weight
                 components.append(passing_quality * possession + (1 - possession) * 0.6)
 
         pressing = style.get("pressing_intensity")
@@ -321,12 +321,12 @@ class PlayerTeamMatcher:
         # only when neither was.
         role_score = float(np.mean(scores)) if scores else None
         level_score = self._calculate_level_fit(player, team)
-        mitades = [(role_score, 0.6), (level_score, 0.4)]
-        medidas = [(v, w) for v, w in mitades if v is not None]
-        if not medidas:
+        halves = [(role_score, 0.6), (level_score, 0.4)]
+        measured = [(v, w) for v, w in halves if v is not None]
+        if not measured:
             return None
-        peso = sum(w for _, w in medidas)
-        return sum(v * w for v, w in medidas) / peso
+        weight = sum(w for _, w in measured)
+        return sum(v * w for v, w in measured) / weight
 
     def calculate_financial_fit(self, player: Player, team: Team) -> float:
         """Affordability, not cheapness.
@@ -383,9 +383,6 @@ class PlayerTeamMatcher:
             return 1.0
         return max(0.5, 1.0 - (ratio - 1.25) * 0.8)
 
-    # Age the pipeline assigns when no birth date is available in the source
-    ASSUMED_AGE = 26
-
     # DECIDED, not measured. Where development peaks, in index points of gap
     # between the club's expected level and the player's own, and how quickly
     # it falls away either side.
@@ -437,7 +434,7 @@ class PlayerTeamMatcher:
         # No date of birth in this source, so age is usually None and the
         # component is held neutral rather than pretending to discriminate.
         #
-        # The test used to be "not age or age == ASSUMED_AGE", because the
+        # The test used to be "not age or age == 26", because the
         # adapters laundered a missing age into 26 before it arrived. Reading
         # a real 26-year-old as unknown is the cost of recognising a sentinel
         # instead of an absence. The adapters now pass None through, so the
@@ -459,24 +456,24 @@ class PlayerTeamMatcher:
             # the score gone overnight. And past thirty they were flat, so a
             # thirty-year-old and a thirty-eight-year-old had the same
             # development ahead of them.
-            tramo = float(self.AGE_RUNWAY_SPENT - self.AGE_RUNWAY_FULL)
+            runway = float(self.AGE_RUNWAY_SPENT - self.AGE_RUNWAY_FULL)
             age_score = max(0.0, min(1.0,
-                                     (self.AGE_RUNWAY_SPENT - float(age)) / tramo))
+                                     (self.AGE_RUNWAY_SPENT - float(age)) / runway))
 
         # Whatever of the three could be read, with the weights
         # renormalised over them. Age and trajectory each fell back to 0.5,
         # so a player with no birth date and no rated appearances scored
         # exactly 0.5 on development - a figure assembled out of two
         # stand-ins and carried into the headline at full weight.
-        def _mezcla(*partes):
-            medidas = [(v, w) for v, w in partes if v is not None]
-            if not medidas:
+        def _blend(*terms):
+            measured = [(v, w) for v, w in terms if v is not None]
+            if not measured:
                 return None
-            peso = sum(w for _, w in medidas)
-            return sum(v * w for v, w in medidas) / peso
+            weight = sum(w for _, w in measured)
+            return sum(v * w for v, w in measured) / weight
 
         if team is None:
-            return _mezcla((age_score, 0.4), (trend_score, 0.6))
+            return _blend((age_score, 0.4), (trend_score, 0.6))
 
         # Headroom: how much this club would stretch this player.
         #
@@ -502,19 +499,19 @@ class PlayerTeamMatcher:
             # No declared level for this club, so there is no gap to measure.
             # Fall back to what the player alone supports rather than inventing
             # a neutral 0.5 that looks like a reading of the club.
-            return _mezcla((age_score, 0.4), (trend_score, 0.6))
+            return _blend((age_score, 0.4), (trend_score, 0.6))
 
         if not isinstance(index, (int, float)):
             # A measured level for the club, but none for the player, so
             # there is no gap between them to read.
-            return _mezcla((age_score, 0.4), (trend_score, 0.6))
+            return _blend((age_score, 0.4), (trend_score, 0.6))
 
         gap = float(expected) - float(index)
         headroom_score = math.exp(
             -((gap - self.DEVELOPMENT_PEAK) ** 2) / (2 * self.DEVELOPMENT_WIDTH ** 2)
         )
 
-        return _mezcla((age_score, 0.25), (trend_score, 0.35),
+        return _blend((age_score, 0.25), (trend_score, 0.35),
                        (headroom_score, 0.40))
 
     # Where the development runway begins and ends, in years. At or below
@@ -545,26 +542,26 @@ class PlayerTeamMatcher:
         # from the club's squad rather than from the player's metrics, so
         # the total never loses every term and overall_score stays a number
         # for every caller that ranks or filters on it.
-        partes = [
+        terms = [
             (tactical, self.weights["tactical_fit"], "tactical_fit"),
             (performance, self.weights["performance_match"], "performance_match"),
             (financial, self.weights["financial_fit"], "financial_fit"),
             (growth, self.weights["potential_growth"], "growth_potential"),
         ]
-        medidos = [(v, w, n) for v, w, n in partes if v is not None]
-        peso = sum(w for _, w, _ in medidos)
-        overall = (sum(v * w for v, w, _ in medidos) / peso) * 100 if peso else 0.0
+        measured = [(v, w, n) for v, w, n in terms if v is not None]
+        weight = sum(w for _, w, _ in measured)
+        overall = (sum(v * w for v, w, _ in measured) / weight) * 100 if weight else 0.0
 
         return {
             "overall_score": round(overall, 1),
             "breakdown": {
                 n: (round(v * 100, 1) if v is not None else None)
-                for v, w, n in partes
+                for v, w, n in terms
             },
             # Which share of the score was actually read. A reader comparing
             # two players needs to know one of them was scored on less.
-            "weight_assessed": round(peso, 4),
-            "components_missing": [n for v, w, n in partes if v is None],
+            "weight_assessed": round(weight, 4),
+            "components_missing": [n for v, w, n in terms if v is None],
         }
 
     def calculate_fit_score(self, db, player_id, team_id, org_ids=None) -> Dict:
@@ -695,23 +692,23 @@ class PlayerTeamMatcher:
         # and sorting None against floats raises TypeError - a 500 on
         # /matches/calculate for every player with incomplete data.
         # tests/smoke.py caught it against production, twice.
-        medidos = [(k, v) for k, v in breakdown.items()
-                   if isinstance(v, (int, float)) and not isinstance(v, bool)]
-        ausentes = [labels.get(k, k.replace("_", " "))
-                    for k, v in breakdown.items()
-                    if not (isinstance(v, (int, float))
-                            and not isinstance(v, bool))]
-        if not medidos:
+        measured = [(k, v) for k, v in breakdown.items()
+                    if isinstance(v, (int, float)) and not isinstance(v, bool)]
+        absent = [labels.get(k, k.replace("_", " "))
+                  for k, v in breakdown.items()
+                  if not (isinstance(v, (int, float))
+                          and not isinstance(v, bool))]
+        if not measured:
             return ("No assessment - %s vs %s: not one component could be "
                     "read." % (player.name, team.name))
         # Named, not counted. "Scored on 2 of 4" leaves the reader to guess
         # which two, and the answer changes what the figure means: a fit
         # computed without financial fit is a different claim from one
         # computed without growth.
-        cola = ("" if not ausentes else
+        tail = ("" if not absent else
                 " Scored on %d of %d components: %s could not be read."
-                % (len(medidos), len(breakdown), ", ".join(sorted(ausentes))))
-        ranked = sorted(medidos, key=lambda kv: kv[1], reverse=True)
+                % (len(measured), len(breakdown), ", ".join(sorted(absent))))
+        ranked = sorted(measured, key=lambda kv: kv[1], reverse=True)
         best_key, best_val = ranked[0]
         worst_key, worst_val = ranked[-1]
         best = labels.get(best_key, best_key.replace("_", " "))
@@ -725,4 +722,4 @@ class PlayerTeamMatcher:
                 f"weakest on {worst} ({worst_val:.0f})"
             )
         return (f"{strength} match ({overall:.0f}) - {player.name} at "
-                f"{team.name}: {detail}.{cola}")
+                f"{team.name}: {detail}.{tail}")

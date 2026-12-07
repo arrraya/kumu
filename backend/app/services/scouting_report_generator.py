@@ -56,13 +56,6 @@ class ScoutingReportGenerator:
             "negotiation_strategy",
         ]
 
-    # Age is optional in the ingest contract: plenty of feeds carry no birth
-    # dates. Every downstream use compares it numerically, and None < 25 raises
-    # in Python 3, so the whole report would 500 for a client without ages.
-    # Reading it through one accessor keeps the fallback in a single place and
-    # marks it as an assumption rather than a fact.
-    ASSUMED_AGE = 26
-
     def _seller_anchor(self, player_data: Dict) -> Optional[Dict]:
         """Scale for the fee: the market the player is leaving.
 
@@ -149,9 +142,17 @@ class ScoutingReportGenerator:
         value = player_data.get("market_value")
         return isinstance(value, (int, float)) and value > 0
 
-    def _age(self, player_data: Dict) -> int:
+    def _age(self, player_data: Dict) -> Optional[int]:
+        """The player's age, or None when the source carries none.
+
+        Only called behind a _has_age guard - every use below does
+        arithmetic on it and checks that first. It no longer substitutes a
+        stand-in 26 for an absent age: that silently gave a player an age
+        nobody had recorded, and a caller that forgot to guard would inherit
+        the lie. None makes the absence loud at the first comparison instead.
+        """
         value = player_data.get("age")
-        return int(value) if isinstance(value, (int, float)) else self.ASSUMED_AGE
+        return int(value) if isinstance(value, (int, float)) else None
 
     def _has_age(self, player_data: Dict) -> bool:
         return isinstance(player_data.get("age"), (int, float))
@@ -758,10 +759,9 @@ class ScoutingReportGenerator:
                 "origin": "measured",
             })
 
-        edad = self._age(player_data)
         # Whether an age was recorded, and nothing else.
         #
-        # This also rejected an age equal to ASSUMED_AGE, because the pipeline
+        # This also rejected an age equal to the pipeline's old stand-in 26, because the pipeline
         # wrote 26 into the column for every player and a filled-in 26 could
         # not be told from a real one. The pipeline writes NULL now
         # (ESTIMATED_AGE is None in load.py) and the column agrees: 351 rows
@@ -775,6 +775,7 @@ class ScoutingReportGenerator:
         # drifted.
         edad_declarada = self._has_age(player_data)
         if edad_declarada:
+            edad = self._age(player_data)
             out.append({
                 "text": f"Age {edad}"
                         + (", at the centre of a typical career peak"
@@ -1865,7 +1866,7 @@ class ScoutingReportGenerator:
 
         # The report states elsewhere that age is not carried and that no
         # age-dependent judgement is made. This block used to call _age(),
-        # which quietly substitutes ASSUMED_AGE, and then built "Physical
+        # which quietly substituted the pipeline's old stand-in 26, and then built "Physical
         # prime — 2 peak years remaining" out of it: an age-dependent
         # judgement on an age the same report had just declared unknown.
         if not self._has_age(player_data):
@@ -2152,7 +2153,7 @@ class ScoutingReportGenerator:
 
         Every band below is an age band: the whole projection is a statement
         about where a player sits in his career. Age arrived through _age(),
-        which substitutes ASSUMED_AGE, so a player with no birth date was
+        which substituted the pipeline's old stand-in 26, so a player with no birth date was
         projected as a 26-year-old entering his prime - five years of
         compounding built on a constant, drawn as a chart.
 
@@ -2547,7 +2548,7 @@ class ScoutingReportGenerator:
         """Estimate commercial value (merchandise, sponsorship, etc.)"""
         # Age scales marketability: a player entering his prime sells more
         # shirts than one leaving it. This read through _age(), which
-        # substitutes ASSUMED_AGE, so a player with no birth date was scaled
+        # substituted the pipeline's old stand-in 26, so a player with no birth date was scaled
         # as a twenty-six-year-old. Twenty-six lands on 1.0, so no published
         # figure moved - but the factor was arriving from an invented age
         # rather than from a decision, and the next person to shift these
@@ -2602,7 +2603,7 @@ class ScoutingReportGenerator:
         # Age risk, left out entirely where the source carries no age - for
         # the same reason the volatility term below is left out. An age
         # nobody recorded is not an age under 28. This read through _age(),
-        # which substitutes ASSUMED_AGE, and twenty-six clears both
+        # which substituted the pipeline's old stand-in 26, and twenty-six clears both
         # thresholds, so a player with no birth date was scored as carrying
         # no age risk: a finding, where there was only an absence.
         if self._has_age(player_data):
@@ -2628,7 +2629,7 @@ class ScoutingReportGenerator:
         """Recommend a contract structure, declining the terms that need an age.
 
         Length, option years, sell-on and buyout all key off age, and age came
-        through _age(), which substitutes ASSUMED_AGE where the source carries
+        through _age(), which substituted the pipeline's old stand-in 26 where the source carries
         none. A player nobody holds a birth date for was handed "4 years + 1
         optional, buyout at 2x value" - a contract recommendation assembled
         from a constant, on the same report whose masthead says no
@@ -3284,7 +3285,7 @@ class ScoutingReportGenerator:
     def _assess_age_risk(self, player_data: Dict) -> Dict:
         """Assess age-related risks, or decline to when there is no age.
 
-        This called _age(), which substitutes ASSUMED_AGE where the source
+        This called _age(), which substituted the pipeline's old stand-in 26 where the source
         carries nothing. Twenty-six falls in the 23-28 band, so every player
         without an age came back "Prime age - minimal age risk", scored 10,
         and that 10 went into the overall risk average. The report said on
@@ -4201,7 +4202,8 @@ if __name__ == "__main__":
     # Print executive summary
     print("SCOUTING REPORT - EXECUTIVE SUMMARY")
     print("=" * 60)
-    print(f"Player: {player_data['name']} ({player_data['position']}, {self._age(player_data)} years)")
+    print(f"Player: {player_data['name']} ({player_data['position']}, "
+          f"{self._age(player_data) or 'unknown'} years)")
     print(f"Target Club: {team_data['name']}")
     print(f"Match Score: {report['executive_summary']['match_score']}%")
     print(f"\nRecommendation: {report['executive_summary']['recommendation']}")
