@@ -329,6 +329,18 @@ def main():
                       and rp.content[:4] == b"%PDF",
                       f"{rp.status_code} {rp.text[:160] if rp.status_code != 200 else ''}")
 
+            # The coverage badge is computed from the player before defaults
+            # and must be SAVED, not just returned once. It used to be added
+            # after the commit, where an in-place mutation of a JSON column
+            # is not tracked, so a report fetched by GET came back without it.
+            rget = c.get(f"/api/v1/reports/{rid}", headers=hA)
+            cobget = (rget.json().get("report_metadata") or {}).get("data_coverage") or {}
+            check("la cobertura sobrevive al GET del reporte",
+                  rget.status_code == 200
+                  and {"performance_history", "performance_index"}
+                  <= set(cobget.get("missing_fields", [])),
+                  f"{rget.status_code} {cobget}")
+
         # The analytics routes build the same player data by another path.
         for tipo in ("performance_comparison", "team_fit_analysis",
                      "scouting_analysis", "statistical_summary"):

@@ -109,6 +109,15 @@ async def generate_report(
     report_data["spatial_profile"] = getattr(player, "spatial_profile", None) or {}
     report_data = _numpy_to_native(report_data)
 
+    # How much of the analysis rests on real data vs. neutral defaults, read
+    # from the player BEFORE defaults. Set here, before the row is built, so
+    # it is part of the JSON that gets saved: it used to be added after the
+    # commit, where an in-place mutation of a JSON column is not tracked, so
+    # it reached this response but was never stored, and a report fetched
+    # later by GET came back without it.
+    if isinstance(report_data.get("report_metadata"), dict):
+        report_data["report_metadata"]["data_coverage"] = _compute_data_coverage(player)
+
     # Save report to database
     # Stamped with an owner: reports used to be saved with none, so every one
     # generated since tenancy was orphaned, and scoping the reads below would
@@ -133,12 +142,11 @@ async def generate_report(
     db.commit()
     db.refresh(db_report)
 
-    # Expose the saved report's DB id so the frontend can request its PDF,
-    # plus a data-coverage summary (how much of the analysis rests on real
-    # data vs. neutral defaults). Computed from the player BEFORE defaults.
+    # The DB id is known only after the insert, and the stored copy does not
+    # need it — a caller addresses the report by that id — so it goes on the
+    # response alone. data_coverage was already set above, before the save.
     if isinstance(report_data.get("report_metadata"), dict):
         report_data["report_metadata"]["report_id"] = db_report.id
-        report_data["report_metadata"]["data_coverage"] = _compute_data_coverage(player)
 
     return report_data
 
