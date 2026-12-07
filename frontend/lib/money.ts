@@ -24,9 +24,26 @@
  * came from the caller and the dash from the formatter, and between them
  * they produced a figure that is not a number at all.
  */
+// Below this, a figure rounds to \u20ac0 at the display's own precision:
+// formatMoney prints to the nearest \u20ac1K under \u20ac1M. A P&L is a sum of
+// prices in floating point, so a flat position lands on a residue like 1e-9
+// rather than exactly 0, and "+\u20ac0K" was printed in green. The sign, the
+// figure and the colour all read flatness from this one threshold.
+const DISPLAY_EPSILON = 500;
+
+export function moneyDirection(
+  value: number | null | undefined,
+): 'flat' | 'up' | 'down' {
+  if (typeof value !== 'number' || !Number.isFinite(value)
+      || Math.abs(value) < DISPLAY_EPSILON) {
+    return 'flat';
+  }
+  return value > 0 ? 'up' : 'down';
+}
+
 export function formatSignedMoney(value: number | null | undefined): string {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '\u2014';
-  if (value === 0) return '\u20ac0';
+  if (Math.abs(value) < DISPLAY_EPSILON) return '\u20ac0';
   return `${value > 0 ? '+' : '-'}${formatMoney(Math.abs(value))}`;
 }
 

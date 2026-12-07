@@ -5,7 +5,7 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceDot,
 } from 'recharts'
 import { api } from '@/lib/api'
-import { formatMoney, formatSignedMoney } from '@/lib/money'
+import { formatMoney, formatSignedMoney, moneyDirection } from '@/lib/money'
 
 const WATCHLIST_KEY = 'kumu_watchlist'
 const PORTFOLIO_KEY = 'kumu_portfolio_v2'
@@ -150,9 +150,17 @@ const Market: React.FC = () => {
     return m
   }, [rows])
 
+  // Last known price for every player ever loaded, kept across filters. The
+  // market list is fetched WITH the active search/position filter, so `rows`
+  // shrinks as you filter, and a holding that dropped out used to fall back to
+  // its entry price - turning its P&L to zero while you typed. The cache never
+  // forgets a price it has seen, so the portfolio total stays put.
+  const priceCache = React.useRef<Record<number, number>>({})
+  rows.forEach((r) => { priceCache.current[r.player_id] = r.current_price })
+
   // Current value uses the series tip (today: last match; live: latest match).
   const holdingsValue = portfolio.reduce(
-    (s, h) => s + (priceById[h.player_id]?.current_price ?? h.entry_price) * h.shares, 0)
+    (s, h) => s + (priceCache.current[h.player_id] ?? h.entry_price) * h.shares, 0)
   const invested = portfolio.reduce((s, h) => s + h.entry_price * h.shares, 0)
   const pnl = holdingsValue - invested
   const pnlPct = invested > 0 ? (pnl / invested) * 100 : 0
@@ -226,7 +234,8 @@ const Market: React.FC = () => {
                 one. The sign and the figure now come from one formatter
                 instead of being glued together here. */}
             <span className={`font-semibold ${
-              pnl === 0 ? 'text-ink' : pnl > 0 ? 'text-field' : 'text-loss'}`}>
+              moneyDirection(pnl) === 'flat' ? 'text-ink'
+                : moneyDirection(pnl) === 'up' ? 'text-field' : 'text-loss'}`}>
               {formatSignedMoney(pnl)} ({pct(pnlPct)})
             </span>
           </div>
@@ -320,7 +329,7 @@ const Market: React.FC = () => {
                         </button>
                       </td>
                       <td className="px-3 py-2 text-ink-soft">{r.position}</td>
-                      <td className="px-3 py-2 text-right font-semibold">{money(r.current_price)}</td>
+                      <td className="px-3 py-2 text-right font-semibold"><span className="is-estimated">{money(r.current_price)}</span></td>
                       <td className="px-3 py-2 text-right"><Delta value={r.total_change_pct} /></td>
                       <td className="px-3 py-2 text-right"><Delta value={r.last_change_pct} /></td>
                       <td className="px-3 py-2 text-right text-ink-faint">{r.volatility.toFixed(1)}</td>
@@ -360,7 +369,7 @@ const Market: React.FC = () => {
 
                 <div className="flex flex-wrap gap-6 mb-4">
                   <div>
-                    <div className="text-2xl font-bold">{money(selected.current_price)}</div>
+                    <div className="text-2xl font-bold is-estimated">{money(selected.current_price)}</div>
                     <div className="text-sm text-ink-soft">Latest</div>
                   </div>
                   <div>
@@ -430,7 +439,7 @@ const Market: React.FC = () => {
                   {entryPoint && (
                     <div className="flex flex-wrap items-center gap-4 text-sm">
                       <span className="text-ink-soft">
-                        Entry {money(entryPoint.price)} → latest {money(selected.current_price)}
+                        Entry <span className="is-estimated">{money(entryPoint.price)}</span> → latest <span className="is-estimated">{money(selected.current_price)}</span>
                       </span>
                       <span className={`font-semibold ${projectedPnl >= 0 ? 'text-field' : 'text-loss'}`}>
                         {pct(projectedPnl)}
