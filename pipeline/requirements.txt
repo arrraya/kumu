@@ -1,8 +1,15 @@
-statsbombpy==1.14.0
-pandas>=2.0
-numpy>=1.24
-scikit-learn>=1.5
-xgboost>=2.0
-sqlalchemy>=2.0
-psycopg2-binary>=2.9
-tqdm>=4.66
+# The pipeline that scrapes StatsBomb and loads the database. Runs on a
+# workstation, never on the server - the server's dependencies are in
+# backend/requirements.txt and do not overlap beyond numpy, SQLAlchemy and the
+# Postgres driver.
+#
+# tqdm was imported by load.py and declared in no requirements file; it is here.
+# kloppy is intentionally absent: nothing imports it, and it pinned an lxml that
+# will not build on Python 3.13, which is what this workstation runs.
+statsbombpy==1.12.0
+pandas==2.3.1
+xgboost==2.0.2
+tqdm>=4.66,<5
+numpy==2.3.2
+SQLAlchemy==2.0.41
+psycopg2-binary==2.9.10

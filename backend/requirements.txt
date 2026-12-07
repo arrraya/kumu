@@ -1,55 +1,25 @@
-annotated-types==0.7.0
-anyio==4.9.0
-astroid==3.3.10
-click==8.2.1
-contourpy==1.3.3
-cycler==0.12.1
-dill==0.4.0
+# Server dependencies only. These are the direct ones; pip resolves the rest
+# of the transitive closure, so nothing here has to pin starlette, cryptography,
+# anyio and the like by hand.
+#
+# What is deliberately NOT here:
+#  - the pipeline's scraping/analysis stack (statsbombpy, pandas, xgboost, tqdm)
+#    runs on a workstation, not on the server: see pipeline/requirements.txt;
+#  - test-only tools (httpx for the TestClient, pglast): see requirements-dev.txt.
+#
+# This file used to carry all three. The server downloaded matplotlib, seaborn,
+# mplsoccer, scikit-learn and kloppy on every build and imported not one of them,
+# and kloppy pinned lxml<5 - which stops compiling on Python 3.13, a build break
+# waiting for the base image to move off 3.11.
 fastapi==0.116.1
-fonttools==4.59.0
-h11==0.16.0
-idna==3.10
-isort==6.0.1
-joblib==1.5.1
-kiwisolver==1.4.8
-matplotlib==3.10.5
-mccabe==0.7.0
-numpy==2.3.2
-packaging==25.0
-pandas==2.3.1
-pillow==11.3.0
-platformdirs==4.3.8
-psycopg2-binary==2.9.10
+uvicorn==0.35.0
 pydantic==2.11.7
 pydantic-settings==2.10.1
-pydantic_core==2.33.2
-pylint==3.3.7
-pyparsing==3.2.3
-python-dateutil==2.9.0.post0
-python-dotenv==1.1.1
-pytz==2025.2
-scikit-learn==1.7.1
-scipy==1.16.1
-seaborn==0.13.2
-six==1.17.0
-sniffio==1.3.1
 SQLAlchemy==2.0.41
-starlette==0.47.1
-threadpoolctl==3.6.0
-tomlkit==0.13.3
-typing-inspection==0.4.1
-typing_extensions==4.14.1
-tzdata==2025.2
-uvicorn==0.35.0
-xgboost==2.0.2
-statsbombpy==1.12.0
-mplsoccer==1.2.4
-kloppy==3.14.0
-httpx==0.25.2
-redis==5.0.1
-celery==5.3.4
-python-multipart==0.0.6
+psycopg2-binary==2.9.10
 python-jose[cryptography]==3.3.0
 bcrypt==4.2.1
+python-dotenv==1.1.1
+numpy==2.3.2
 reportlab==4.0.7
 email-validator==2.2.0
