@@ -1,0 +1,95 @@
+'use client'
+import { useState, type ReactNode } from 'react'
+import { Home, Search, FileText, BarChart3, TrendingUp, Shield, Upload, Users, Menu, X } from 'lucide-react'
+
+interface ShellProps {
+  activeView: string
+  setActiveView: (v: string) => void
+  children: ReactNode
+}
+
+const NAV = [
+  { id: 'dashboard', name: 'Dashboard', Icon: Home },
+  { id: 'matching', name: 'Player Matching', Icon: Search },
+  { id: 'report', name: 'Scouting Report', Icon: FileText },
+  { id: 'analytics', name: 'Analytics', Icon: BarChart3 },
+  { id: 'market', name: 'Market', Icon: TrendingUp },
+  { id: 'squads', name: 'Squads', Icon: Shield },
+  { id: 'upload', name: 'Your Data', Icon: Upload },
+]
+
+/**
+ * The 2.0 shell: a dark "reflector" rail framing the paper content. The old
+ * top Navigation hid its tabs under `md` with no replacement, so the whole app
+ * was unreachable from a phone past the dashboard. Here the rail becomes a
+ * hamburger drawer under `md`, so every view is one tap away on mobile.
+ */
+export default function Shell({ activeView, setActiveView, children }: ShellProps) {
+  const [open, setOpen] = useState(false)
+  const go = (id: string) => { setActiveView(id); setOpen(false) }
+
+  const navList = (
+    <nav className="flex flex-col gap-0.5">
+      {NAV.map(({ id, name, Icon }) => {
+        const on = activeView === id
+        return (
+          <button key={id} onClick={() => go(id)} aria-current={on ? 'page' : undefined}
+            className={`relative flex items-center gap-3 rounded-lg px-2.5 py-2 text-left font-label text-[13px] tracking-wide transition-colors ${on ? 'text-desert-sand bg-white/5' : 'text-desert-muted hover:text-desert-sand hover:bg-white/[.03]'}`}>
+            {on && <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded bg-desert-clay" aria-hidden />}
+            <Icon className="h-[17px] w-[17px] shrink-0" aria-hidden />
+            {name}
+          </button>
+        )
+      })}
+    </nav>
+  )
+
+  const brand = (
+    <div className="flex items-center gap-2.5 px-1.5">
+      <span className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-md bg-desert-clay">
+        <Users className="h-[17px] w-[17px] text-[#1a0f06]" aria-hidden />
+      </span>
+      <div>
+        <div className="font-display text-xl leading-none tracking-tight text-desert-sand">Kümü</div>
+        <div className="mt-0.5 font-label text-[10px] uppercase tracking-[0.14em] text-desert-muted">Scouting Intelligence</div>
+      </div>
+    </div>
+  )
+
+  return (
+    <div className="min-h-screen md:grid md:grid-cols-[244px_1fr]">
+      <aside className="sticky top-0 hidden h-screen flex-col gap-6 border-r border-desert-hair bg-desert-surface p-4 md:flex">
+        {brand}
+        {navList}
+      </aside>
+
+      <div className={`fixed inset-0 z-40 bg-black/60 transition-opacity md:hidden ${open ? 'opacity-100' : 'pointer-events-none opacity-0'}`} onClick={() => setOpen(false)} aria-hidden />
+      <aside className={`fixed left-0 top-0 z-50 flex h-screen w-[82vw] max-w-[300px] flex-col gap-6 border-r border-desert-hair bg-desert-surface p-4 transition-transform md:hidden ${open ? 'translate-x-0' : '-translate-x-full'}`}>
+        <button onClick={() => setOpen(false)} aria-label="Close menu"
+          className="absolute right-3 top-3.5 grid h-8 w-8 place-items-center rounded-md border border-desert-hair text-desert-muted">
+          <X className="h-4 w-4" />
+        </button>
+        {brand}
+        {navList}
+      </aside>
+
+      <div className="flex min-w-0 flex-col">
+        <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-desert-hair bg-desert-bg/90 px-4 py-2.5 backdrop-blur md:px-5">
+          <button onClick={() => setOpen(true)} aria-label="Open menu"
+            className="grid h-9 w-9 place-items-center rounded-lg border border-desert-hair text-desert-sand md:hidden">
+            <Menu className="h-[18px] w-[18px]" />
+          </button>
+          <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-desert-hair bg-desert-sunk px-3 py-2 text-desert-muted">
+            <Search className="h-[15px] w-[15px] shrink-0" aria-hidden />
+            <span className="truncate text-[13px]">Search players, clubs, reports…</span>
+          </div>
+          <div className="hidden items-center gap-2 whitespace-nowrap text-[12px] text-desert-muted sm:flex">
+            <span className="h-[7px] w-[7px] rounded-full bg-[#2bbf4a]" aria-hidden /> Data: StatsBomb · verified
+          </div>
+          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-desert-hair bg-desert-panel text-[12px] font-semibold text-desert-muted">AR</div>
+        </header>
+        <main className="min-h-screen flex-1 bg-paper text-ink">{children}</main>
+      </div>
+    </div>
+  )
+}

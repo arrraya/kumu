@@ -8,6 +8,11 @@ module.exports = {
   theme: {
     extend: {
       colors: {
+        desert: {
+          bg: '#140E09', surface: '#1B130C', panel: '#241A11', sunk: '#100A06',
+          hair: '#2C2014', sand: '#F0E9DD', muted: '#AD9C81', faint: '#776552',
+          clay: '#E58A52',
+        },
         // CANCHA — the palette comes off a pitch seen in daylight, not off a
         // broadcast. Grass is dusty, lines are chalk, and the only saturated
         // colours in the system belong to data.

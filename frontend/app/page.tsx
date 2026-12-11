@@ -3,8 +3,8 @@
 import { useState } from 'react'
 import dynamic from 'next/dynamic'
 import type { Player, Match } from '@/types'
+import Shell from '@/components/Shell'
 
-const Navigation = dynamic(() => import('@/components/Navigation'), { ssr: false })
 const Dashboard = dynamic(() => import('@/components/Dashboard'), { ssr: false })
 const PlayerMatching = dynamic(() => import('@/components/PlayerMatching'), { ssr: false })
 const ScoutingReport = dynamic(() => import('@/components/ScoutingReport'), { ssr: false })
@@ -19,15 +19,9 @@ export default function Home() {
   const [selectedMatch, setSelectedMatch] = useState<Match | null>(null)
 
   return (
-    <div className="min-h-screen">
-      <Navigation activeView={activeView} setActiveView={setActiveView} />
-      
-      {activeView === 'dashboard' && (
-        <Dashboard 
-          setActiveView={setActiveView}
-        />
-      )}
-      
+    <Shell activeView={activeView} setActiveView={setActiveView}>
+      {activeView === 'dashboard' && <Dashboard setActiveView={setActiveView} />}
+
       {activeView === 'matching' && (
         <PlayerMatching
           selectedPlayer={selectedPlayer}
@@ -37,29 +31,15 @@ export default function Home() {
           setActiveView={setActiveView}
         />
       )}
-      
+
       {activeView === 'report' && (
-        <ScoutingReport
-          player={selectedPlayer}
-          match={selectedMatch}
-        />
-      )}
-      
-      {activeView === 'analytics' && (
-        <Analytics />
-      )}
-      
-      {activeView === 'market' && (
-        <Market />
-      )}
-      
-      {activeView === 'squads' && (
-        <Squads />
+        <ScoutingReport player={selectedPlayer} match={selectedMatch} />
       )}
 
-      {activeView === 'upload' && (
-        <DataUpload />
-      )}
-    </div>
+      {activeView === 'analytics' && <Analytics />}
+      {activeView === 'market' && <Market />}
+      {activeView === 'squads' && <Squads />}
+      {activeView === 'upload' && <DataUpload />}
+    </Shell>
   )
 }
