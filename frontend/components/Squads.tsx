@@ -122,18 +122,18 @@ const Squads: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       <div className="masthead">
-        <div className="label text-clay-ink mb-3">Squads · who the club already has</div>
+        <div className="label text-desert-clay mb-3">Squads · who the club already has</div>
         <h1 className="font-display text-4xl md:text-5xl leading-none m-0">Squads</h1>
-        <p className="mt-4 max-w-read text-lg text-ink-soft">
+        <p className="mt-4 max-w-read text-lg text-desert-muted">
           Build a club squad to see whether a signing actually improves it.
-          <span className="text-ink-faint">
+          <span className="text-desert-faint">
             {' '}National squads come from the source data and are read-only.
           </span>
         </p>
       </div>
 
       {loading ? (
-        <div className="panel mt-8 text-center text-ink-faint">Loading teams…</div>
+        <div className="panel mt-8 text-center text-desert-faint">Loading teams…</div>
       ) : (
         <>
           <div className="mt-8">
@@ -142,8 +142,8 @@ const Squads: React.FC = () => {
               id="team"
               value={teamId ?? ''}
               onChange={(e) => setTeamId(Number(e.target.value))}
-              className="bg-paper-card border border-rule-strong px-3.5 py-3 text-sm w-full sm:w-96
-                         focus:border-ink"
+              className="bg-desert-surface border border-desert-faint px-3.5 py-3 text-sm w-full sm:w-96
+                         focus:border-desert-hair"
               style={{ minHeight: 44 }}
             >
               <optgroup label="Clubs">
@@ -161,11 +161,11 @@ const Squads: React.FC = () => {
 
           {stats && (
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 mt-8">
-              <div className="border-t-2 border-ink pt-3">
+              <div className="border-t-2 border-desert-hair pt-3">
                 <div className="figure">{stats.squad_size ?? 0}</div>
                 <div className="label mt-2">Squad size</div>
               </div>
-              <div className="border-t-2 border-ink pt-3">
+              <div className="border-t-2 border-desert-hair pt-3">
                 {/* An empty squad is worth exactly nothing, and nothing about
                     that was estimated. A mark that is always on says nothing. */}
                 <div className={`figure ${stats.squad_size ? 'is-estimated' : ''}`}>
@@ -173,21 +173,21 @@ const Squads: React.FC = () => {
                 </div>
                 <div className="label mt-2">Squad value</div>
               </div>
-              <div className="border-t-2 border-ink pt-3">
+              <div className="border-t-2 border-desert-hair pt-3">
                 {/* National sides carry no transfer budget, so the overrun
                     warning does not apply to them — it fired for every one of
                     them because their budget is zero by construction. */}
-                <div className={`figure ${overBudget ? 'text-loss' : ''}`}>
+                <div className={`figure ${overBudget ? 'text-[#e5655a]' : ''}`}>
                   {isNational ? '—' : money(stats.budget_remaining)}
                 </div>
                 <div className="label mt-2">
                   {isNational ? 'No transfer budget' : 'Budget'}
                 </div>
                 {overBudget && (
-                  <div className="text-xs text-loss mt-1">Squad exceeds budget</div>
+                  <div className="text-xs text-[#e5655a] mt-1">Squad exceeds budget</div>
                 )}
               </div>
-              <div className="border-t-2 border-ink pt-3">
+              <div className="border-t-2 border-desert-hair pt-3">
                 <div className="figure">
                   {Object.keys(stats.position_distribution || {}).length}
                 </div>
@@ -198,18 +198,18 @@ const Squads: React.FC = () => {
 
           <div className="section grid grid-cols-1 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-10">
             <div>
-              <h2 className="font-display text-2xl m-0 pb-3 border-b border-rule">
-                {team?.name} squad <span className="text-ink-faint tabular">({squad.length})</span>
+              <h2 className="font-display text-2xl m-0 pb-3 border-b border-desert-hair">
+                {team?.name} squad <span className="text-desert-faint tabular">({squad.length})</span>
               </h2>
               {isNational && (
-                <p className="mt-3 max-w-read text-sm text-ink-soft">
+                <p className="mt-3 max-w-read text-sm text-desert-muted">
                   Players with enough minutes in the source tournament, not the full
                   call-up: goalkeepers and low-minute squad members are not included.
                 </p>
               )}
 
               {squad.length === 0 ? (
-                <p className="mt-5 text-sm text-ink-faint">
+                <p className="mt-5 text-sm text-desert-faint">
                   {isNational
                     ? 'No players recorded for this national side.'
                     : 'Empty squad — sign players from the panel on the right.'}
@@ -219,21 +219,21 @@ const Squads: React.FC = () => {
                   <table className="w-full text-sm" style={{ minWidth: 520 }}>
                     <thead>
                       <tr>
-                        <th scope="col" className="label text-left py-3 border-b border-rule-strong">Player</th>
-                        <th scope="col" className="label text-left py-3 border-b border-rule-strong">Pos</th>
-                        <th scope="col" className="label text-right py-3 border-b border-rule-strong">Index</th>
-                        <th scope="col" className="label text-right py-3 border-b border-rule-strong">Value</th>
-                        {!isNational && <th scope="col" className="border-b border-rule-strong"><span className="sr-only">Actions</span></th>}
+                        <th scope="col" className="label text-left py-3 border-b border-desert-faint">Player</th>
+                        <th scope="col" className="label text-left py-3 border-b border-desert-faint">Pos</th>
+                        <th scope="col" className="label text-right py-3 border-b border-desert-faint">Index</th>
+                        <th scope="col" className="label text-right py-3 border-b border-desert-faint">Value</th>
+                        {!isNational && <th scope="col" className="border-b border-desert-faint"><span className="sr-only">Actions</span></th>}
                       </tr>
                     </thead>
                     <tbody>
                       {squad.map((p) => (
-                        <tr key={p.id} className="border-b border-rule last:border-0 hover:bg-paper-sunk">
+                        <tr key={p.id} className="border-b border-desert-hair last:border-0 hover:bg-desert-sunk">
                           <td className="py-3">
-                            <div className="font-medium text-ink">{p.name}</div>
+                            <div className="font-medium text-desert-sand">{p.name}</div>
                             <div className="label mt-0.5">{p.nationality}</div>
                           </td>
-                          <td className="py-3 text-ink-soft">{p.position}</td>
+                          <td className="py-3 text-desert-muted">{p.position}</td>
                           <td className="py-3 text-right font-display font-bold text-base tabular">
                             {typeof p.performance_index === 'number'
                               ? p.performance_index.toFixed(1)
@@ -249,8 +249,8 @@ const Squads: React.FC = () => {
                                 onClick={() => release(p.id)}
                                 disabled={busy}
                                 className="font-label text-label font-semibold uppercase px-3 py-2
-                                           border border-rule-strong text-ink-soft inline-flex items-center gap-1.5
-                                           hover:border-ink hover:text-ink disabled:opacity-40"
+                                           border border-desert-faint text-desert-muted inline-flex items-center gap-1.5
+                                           hover:border-desert-hair hover:text-desert-sand disabled:opacity-40"
                               >
                                 <UserMinus className="w-3.5 h-3.5" aria-hidden="true" /> Release
                               </button>
@@ -265,10 +265,10 @@ const Squads: React.FC = () => {
             </div>
 
             <div>
-              <h2 className="font-display text-2xl m-0 pb-3 border-b border-rule">Sign a player</h2>
+              <h2 className="font-display text-2xl m-0 pb-3 border-b border-desert-hair">Sign a player</h2>
 
               {isNational ? (
-                <p className="mt-5 max-w-read text-sm text-ink-soft">
+                <p className="mt-5 max-w-read text-sm text-desert-muted">
                   National squads reflect the source data and cannot be edited.
                   Pick a club to build a squad.
                 </p>
@@ -276,28 +276,28 @@ const Squads: React.FC = () => {
                 <>
                   <div className="relative mt-5 mb-4">
                     <label htmlFor="player-search" className="sr-only">Search a player</label>
-                    <Search className="w-4 h-4 text-ink-faint absolute left-3 top-3.5" aria-hidden="true" />
+                    <Search className="w-4 h-4 text-desert-faint absolute left-3 top-3.5" aria-hidden="true" />
                     <input
                       id="player-search"
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
                       placeholder="Search a player…"
-                      className="w-full bg-paper-card border border-rule-strong pl-9 pr-3 py-3 text-sm
-                                 placeholder:text-ink-faint focus:border-ink"
+                      className="w-full bg-desert-surface border border-desert-faint pl-9 pr-3 py-3 text-sm
+                                 placeholder:text-desert-faint focus:border-desert-hair"
                       style={{ minHeight: 44 }}
                     />
                   </div>
 
                   {results.length === 0 && search.trim() && (
-                    <p className="text-sm text-ink-faint">No players match that search.</p>
+                    <p className="text-sm text-desert-faint">No players match that search.</p>
                   )}
 
                   <div>
                     {results.map((p) => (
                       <div key={p.id}
-                        className="flex items-center justify-between gap-3 py-3 border-b border-rule last:border-0">
+                        className="flex items-center justify-between gap-3 py-3 border-b border-desert-hair last:border-0">
                         <div className="min-w-0">
-                          <div className="text-sm font-medium text-ink truncate">{p.name}</div>
+                          <div className="text-sm font-medium text-desert-sand truncate">{p.name}</div>
                           <div className="label mt-0.5">
                             {p.position} • <span className={valueMark(p)}>{money(p.marketValue)}</span>
                           </div>
@@ -307,8 +307,8 @@ const Squads: React.FC = () => {
                           onClick={() => sign(p.id)}
                           disabled={busy || inSquad(p.id)}
                           className="font-label text-label font-semibold uppercase px-3 py-2 shrink-0
-                                     bg-ink text-paper inline-flex items-center gap-1.5
-                                     hover:bg-field-dark disabled:opacity-40"
+                                     bg-desert-clay text-[#1a0f06] inline-flex items-center gap-1.5
+                                     hover:bg-[#C25A3A] disabled:opacity-40"
                         >
                           <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
                           {inSquad(p.id) ? 'In squad' : 'Sign'}
@@ -317,7 +317,7 @@ const Squads: React.FC = () => {
                     ))}
                   </div>
 
-                  <p className="mt-5 max-w-read text-sm text-ink-soft">
+                  <p className="mt-5 max-w-read text-sm text-desert-muted">
                     Signing moves the player out of any other club squad.
                   </p>
                 </>

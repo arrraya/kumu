@@ -158,19 +158,19 @@ const DataUpload: React.FC = () => {
        and the sign-in row beneath can declare fractions of the same measure
        instead of inventing its own. */
     <div className="grid-doc max-w-5xl mx-auto">
-      <div className="col-span-12 bg-paper-card border border-rule rounded-sm p-6">
+      <div className="col-span-12 bg-desert-surface border border-desert-hair rounded-sm p-6">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <div className="label text-clay-ink mb-3">Your data · what your own files unlock</div>
+            <div className="label text-desert-clay mb-3">Your data · what your own files unlock</div>
             <h2 className="font-display text-4xl md:text-5xl leading-none m-0">Your data</h2>
-            <p className="mt-4 max-w-read text-lg text-ink-soft">
+            <p className="mt-4 max-w-read text-lg text-desert-muted">
               Kumü measures your players against the reference population, so a small
               squad still gets indices comparable to any other club's.
             </p>
           </div>
           {signedIn ? (
             <button onClick={logout}
-              className="shrink-0 px-3 py-2 text-sm text-ink-soft border rounded-sm hover:bg-paper-sunk flex items-center gap-2">
+              className="shrink-0 px-3 py-2 text-sm text-desert-muted border rounded-sm hover:bg-desert-sunk flex items-center gap-2">
               <LogOut className="w-4 h-4" /> Sign out{org ? ` · ${org}` : ''}
             </button>
           ) : null}
@@ -178,9 +178,9 @@ const DataUpload: React.FC = () => {
       </div>
 
       {!signedIn && (
-        <div className="col-span-12 bg-paper-card border border-rule rounded-sm p-6">
-          <h3 className="font-medium text-ink mb-1">Sign in</h3>
-          <p className="text-sm text-ink-soft mb-4">
+        <div className="col-span-12 bg-desert-surface border border-desert-hair rounded-sm p-6">
+          <h3 className="font-medium text-desert-sand mb-1">Sign in</h3>
+          <p className="text-sm text-desert-muted mb-4">
             You can check a file without an account. Saving it needs a sign-in.
           </p>
           {/* Five, five and two of the document's twelve. These read
@@ -195,22 +195,22 @@ const DataUpload: React.FC = () => {
               placeholder="password" autoComplete="current-password"
               className="col-span-12 sm:col-span-5 px-3 py-2 border rounded-sm text-sm" />
             <button onClick={login} disabled={busy || !email || !password}
-              className="col-span-12 sm:col-span-2 w-full px-4 py-2 bg-field text-paper rounded-sm text-sm hover:bg-field-dark disabled:opacity-50 flex items-center justify-center gap-2">
+              className="col-span-12 sm:col-span-2 w-full px-4 py-2 bg-desert-clay text-[#1a0f06] rounded-sm text-sm hover:bg-[#C25A3A] disabled:opacity-50 flex items-center justify-center gap-2">
               <LogIn className="w-4 h-4" /> Sign in
             </button>
           </div>
         </div>
       )}
 
-      <div className="col-span-12 bg-paper-card border border-rule rounded-sm p-6">
+      <div className="col-span-12 bg-desert-surface border border-desert-hair rounded-sm p-6">
         <div className="flex items-center justify-between mb-3">
-          <h3 className="font-medium text-ink">Your file</h3>
+          <h3 className="font-medium text-desert-sand">Your file</h3>
           <div className="flex items-center gap-3">
             <button onClick={() => setRaw(JSON.stringify(EJEMPLO, null, 2))}
-              className="text-sm text-field-dark hover:underline">
+              className="text-sm text-desert-clay hover:underline">
               See an example
             </button>
-            <label className="text-sm text-field-dark hover:underline cursor-pointer">
+            <label className="text-sm text-desert-clay hover:underline cursor-pointer">
               Upload a file
               <input type="file" accept=".json,application/json" className="hidden"
                 onChange={(e) => e.target.files?.[0] && readFile(e.target.files[0])} />
@@ -227,43 +227,43 @@ const DataUpload: React.FC = () => {
         )}
         <div className="flex gap-3 mt-4">
           <button onClick={validate} disabled={busy || !parsed}
-            className="px-4 py-2 border border-ink text-field-dark rounded-sm text-sm hover:bg-field-wash disabled:opacity-50">
+            className="px-4 py-2 border border-desert-hair text-desert-clay rounded-sm text-sm hover:bg-desert-clay/10 disabled:opacity-50">
             Check
           </button>
           <button onClick={upload} disabled={busy || !parsed || !report || !vigente || !signedIn}
-            className="px-4 py-2 bg-field text-paper rounded-sm text-sm hover:bg-field-dark disabled:opacity-50 flex items-center gap-2">
+            className="px-4 py-2 bg-desert-clay text-[#1a0f06] rounded-sm text-sm hover:bg-[#C25A3A] disabled:opacity-50 flex items-center gap-2">
             <Upload className="w-4 h-4" /> Save to Kumü
           </button>
         </div>
         {report && !vigente && (
-          <p className="text-sm text-ink-soft mt-3 flex items-start gap-2">
+          <p className="text-sm text-desert-muted mt-3 flex items-start gap-2">
             <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
             This text has changed since it was checked. Check it again before
             saving: the last report described the previous version.
           </p>
         )}
         {error && (
-          <p className="text-sm text-loss mt-3 flex items-start gap-2">
+          <p className="text-sm text-[#e5655a] mt-3 flex items-start gap-2">
             <XCircle className="w-4 h-4 mt-0.5 shrink-0" /> {error}
           </p>
         )}
       </div>
 
       {report && vigente && (
-        <div className="col-span-12 bg-paper-card border border-rule rounded-sm p-6">
-          <h3 className="font-medium text-ink mb-1">What this file unlocks</h3>
-          <p className="text-sm text-ink-soft mb-4">
+        <div className="col-span-12 bg-desert-surface border border-desert-hair rounded-sm p-6">
+          <h3 className="font-medium text-desert-sand mb-1">What this file unlocks</h3>
+          <p className="text-sm text-desert-muted mb-4">
             {report.players_received} {report.players_received === 1 ? 'player' : 'players'}{report.club ? ` · ${report.club}` : ''}
           </p>
           <div className="grid gap-2 sm:grid-cols-2">
             {Object.entries(report.capabilities || {}).map(([key, cap]: any) => (
-              <div key={key} className="flex items-start gap-2 p-3 rounded-sm bg-paper-sunk">
+              <div key={key} className="flex items-start gap-2 p-3 rounded-sm bg-desert-sunk">
                 {cap.enabled
-                  ? <CheckCircle2 className="w-4 h-4 text-field mt-0.5 shrink-0" />
-                  : <XCircle className="w-4 h-4 text-ink-faint mt-0.5 shrink-0" />}
+                  ? <CheckCircle2 className="w-4 h-4 text-[#2bbf4a] mt-0.5 shrink-0" />
+                  : <XCircle className="w-4 h-4 text-desert-faint mt-0.5 shrink-0" />}
                 <div className="min-w-0">
-                  <div className="text-sm font-medium text-ink">{CAPABILITY_LABELS[key] ?? key.replace(/_/g, ' ')}</div>
-                  <div className="text-xs text-ink-soft">{cap.requires}</div>
+                  <div className="text-sm font-medium text-desert-sand">{CAPABILITY_LABELS[key] ?? key.replace(/_/g, ' ')}</div>
+                  <div className="text-xs text-desert-muted">{cap.requires}</div>
                 </div>
               </div>
             ))}
@@ -278,7 +278,7 @@ const DataUpload: React.FC = () => {
             </div>
           )}
           {!signedIn && (
-            <p className="text-sm text-ink-soft mt-4">
+            <p className="text-sm text-desert-muted mt-4">
               Sign in above to save it.
             </p>
           )}
@@ -286,9 +286,9 @@ const DataUpload: React.FC = () => {
       )}
 
       {result && vigente && (
-        <div className="col-span-12 bg-paper-card border border-rule rounded-sm p-6 border-l-4 border-ink">
-          <h3 className="font-medium text-ink mb-2">Loaded</h3>
-          <p className="text-sm text-ink-soft">
+        <div className="col-span-12 bg-desert-surface border border-desert-hair rounded-sm p-6 border-l-4 border-desert-hair">
+          <h3 className="font-medium text-desert-sand mb-2">Loaded</h3>
+          <p className="text-sm text-desert-muted">
             {result.result.players_written}{' '}
             {result.result.players_written === 1 ? 'player' : 'players'} saved
             {result.result.club
