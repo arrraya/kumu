@@ -86,6 +86,10 @@ export default function Shell({ activeView, setActiveView, children }: ShellProp
           <div className="hidden items-center gap-2 whitespace-nowrap text-[12px] text-desert-muted sm:flex">
             <span className="h-[7px] w-[7px] rounded-full bg-[#2bbf4a]" aria-hidden /> Data: StatsBomb · verified
           </div>
+          <div className="hidden items-center gap-2 whitespace-nowrap rounded-lg border border-desert-hair px-2.5 py-1.5 text-[12.5px] text-desert-sand lg:flex">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="h-3.5 w-3.5 text-desert-muted"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            Season 2025–26
+          </div>
           <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-desert-hair bg-desert-panel text-[12px] font-semibold text-desert-muted">AR</div>
         </header>
         <main className="min-h-screen flex-1 bg-desert-bg text-desert-sand">{children}</main>
