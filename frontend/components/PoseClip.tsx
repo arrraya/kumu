@@ -75,7 +75,7 @@ export default function PoseClip({
   if (!entry) return null
 
   return (
-    <div className="bg-paper-card border border-rule rounded-sm p-6">
+    <div className="bg-desert-surface border border-desert-hair rounded-sm p-6">
       <div className="flex items-baseline justify-between gap-4 flex-wrap">
         <h3 className="text-xl font-semibold m-0">Measured movement</h3>
         <span className="label">
@@ -83,13 +83,13 @@ export default function PoseClip({
         </span>
       </div>
 
-      <p className="text-sm text-ink-soft max-w-read mt-3">
+      <p className="text-sm text-desert-muted max-w-read mt-3">
         The fastest {entry.seconds ?? 4} seconds {playerName ?? 'this player'} was
         observed for, from the match the figures below were measured in.
       </p>
 
       <video
-        className="w-full mt-5 border border-rule rounded-sm bg-paper"
+        className="w-full mt-5 border border-desert-hair rounded-sm bg-desert-bg"
         src={`/clips/${entry.file}`}
         autoPlay
         loop
@@ -113,7 +113,7 @@ export default function PoseClip({
       {/* The same caution the athletic scores carry, in the place a reader
           is most likely to forget it: a clip looks like a measurement of
           the whole match and is four seconds of one. */}
-      <p className="text-sm text-ink-soft max-w-read mt-4">
+      <p className="text-sm text-desert-muted max-w-read mt-4">
         One run, not a summary. The camera follows the ball, so a player is
         filmed more while involved — enough for the speed and distance
         beside this, not enough to count his sprints.

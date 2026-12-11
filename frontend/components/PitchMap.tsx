@@ -98,8 +98,8 @@ export const MapViewToggle: React.FC<{
         type="button"
         onClick={() => onChange(v)}
         aria-pressed={view === v}
-        className={`font-label text-label font-semibold uppercase px-4 py-2.5 border-2 border-ink -ml-0.5 first:ml-0 ${
-          view === v ? 'bg-ink text-paper' : 'bg-transparent text-ink hover:bg-paper-sunk'
+        className={`font-label text-label font-semibold uppercase px-4 py-2.5 border-2 border-desert-hair -ml-0.5 first:ml-0 ${
+          view === v ? 'bg-desert-clay text-[#1a0f06]' : 'bg-transparent text-desert-sand hover:bg-desert-sunk'
         }`}
         style={{ minHeight: 44 }}
       >
@@ -181,7 +181,7 @@ const PitchMap: React.FC<{
         <h3 className="font-display text-xl">
           {name ? `Where ${name} plays` : 'Where they play'}
         </h3>
-        <p className="mt-2 max-w-read text-ink-soft">
+        <p className="mt-2 max-w-read text-desert-muted">
           No spatial data for this player. Positional data requires event
           coordinates, which not every feed carries.
         </p>
@@ -340,9 +340,9 @@ const PitchMap: React.FC<{
           involvement map described the other tab's figure, which is the one
           kind of number this product cannot afford: the whole claim is that
           a figure says what it is and nothing beyond it. */}
-      <figcaption className="mt-3 max-w-read text-sm text-ink-soft">
+      <figcaption className="mt-3 max-w-read text-sm text-desert-muted">
         {note && MAP_NOTE[view]}
-        <span className="block mt-1 font-label text-label font-semibold uppercase text-ink-faint">
+        <span className="block mt-1 font-label text-label font-semibold uppercase text-desert-faint">
           {view === 'flows'
             ? `${profile.passes_counted ?? 0} completed passes`
             : `${touchTotal} touches`}

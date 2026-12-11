@@ -180,7 +180,7 @@ const ClubSearch: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)] gap-10">
         {/* ---------------------------------------------------- the brief */}
         <div>
-          <h2 className="font-display text-2xl m-0 pb-3 border-b border-rule">The brief</h2>
+          <h2 className="font-display text-2xl m-0 pb-3 border-b border-desert-hair">The brief</h2>
 
           <div className="mt-5">
             <label htmlFor="club" className="label block mb-2">Club</label>
@@ -188,7 +188,7 @@ const ClubSearch: React.FC = () => {
               id="club"
               value={teamId}
               onChange={(e) => setTeamId(e.target.value)}
-              className="bg-paper-card border border-rule-strong px-3.5 py-3 text-sm w-full focus:border-ink"
+              className="bg-desert-surface border border-desert-faint px-3.5 py-3 text-sm w-full focus:border-desert-hair"
               style={{ minHeight: 44 }}
             >
               {teams.map((t) => (
@@ -207,15 +207,15 @@ const ClubSearch: React.FC = () => {
                   onClick={() => toggle(p)}
                   className={`font-label text-label font-semibold uppercase px-2.5 py-2 border ${
                     positions.includes(p)
-                      ? 'bg-ink text-paper border-ink'
-                      : 'border-rule-strong text-ink-soft hover:border-ink hover:text-ink'
+                      ? 'bg-desert-clay text-[#1a0f06] border-desert-hair'
+                      : 'border-desert-faint text-desert-muted hover:border-desert-hair hover:text-desert-sand'
                   }`}
                 >
                   {p}
                 </button>
               ))}
             </div>
-            <p className="mt-2 text-xs text-ink-faint max-w-read">
+            <p className="mt-2 text-xs text-desert-faint max-w-read">
               {positions.length
                 ? 'Only these positions are searched.'
                 : "None picked — the club's own declared needs are used."}
@@ -227,10 +227,10 @@ const ClubSearch: React.FC = () => {
               <label htmlFor="budget" className="label block mb-2">Budget €M</label>
               <input id="budget" type="number" min={0} step={1} value={maxValue}
                 onChange={(e) => setMaxValue(e.target.value)} placeholder="any"
-                className="w-full bg-paper-card border border-rule-strong px-3 py-3 text-sm
-                           placeholder:text-ink-faint focus:border-ink tabular"
+                className="w-full bg-desert-surface border border-desert-faint px-3 py-3 text-sm
+                           placeholder:text-desert-faint focus:border-desert-hair tabular"
                 style={{ minHeight: 44 }} />
-              <div className="label mt-1 text-ink-faint">
+              <div className="label mt-1 text-desert-faint">
                 {maxValue && Number(maxValue) > 0
                   ? `= €${Number(maxValue).toFixed(1)}M`
                   : 'millions'}
@@ -240,31 +240,31 @@ const ClubSearch: React.FC = () => {
               <label htmlFor="level" className="label block mb-2">Min index</label>
               <input id="level" type="number" min={0} max={100} step={1} value={minIndex}
                 onChange={(e) => setMinIndex(e.target.value)} placeholder="any"
-                className="w-full bg-paper-card border border-rule-strong px-3 py-3 text-sm
-                           placeholder:text-ink-faint focus:border-ink tabular"
+                className="w-full bg-desert-surface border border-desert-faint px-3 py-3 text-sm
+                           placeholder:text-desert-faint focus:border-desert-hair tabular"
                 style={{ minHeight: 44 }} />
-              <div className="label mt-1 text-ink-faint">0–100</div>
+              <div className="label mt-1 text-desert-faint">0–100</div>
             </div>
             <div>
               <label htmlFor="age" className="label block mb-2">Max age</label>
               <input id="age" type="number" min={14} max={50} step={1} value={maxAge}
                 onChange={(e) => setMaxAge(e.target.value)} placeholder="any"
-                className="w-full bg-paper-card border border-rule-strong px-3 py-3 text-sm
-                           placeholder:text-ink-faint focus:border-ink tabular"
+                className="w-full bg-desert-surface border border-desert-faint px-3 py-3 text-sm
+                           placeholder:text-desert-faint focus:border-desert-hair tabular"
                 style={{ minHeight: 44 }} />
-              <div className="label mt-1 text-ink-faint">years</div>
+              <div className="label mt-1 text-desert-faint">years</div>
             </div>
           </div>
 
           {problems.length > 0 && (
             <ul className="mt-3 max-w-read space-y-1">
               {problems.map((t, i) => (
-                <li key={i} className="text-xs text-loss">{t}</li>
+                <li key={i} className="text-xs text-[#e5655a]">{t}</li>
               ))}
             </ul>
           )}
 
-          <p className="mt-2 text-xs text-ink-faint max-w-read">
+          <p className="mt-2 text-xs text-desert-faint max-w-read">
             This source carries no dates of birth, so an age limit will exclude
             nobody until one does.
           </p>
@@ -274,38 +274,38 @@ const ClubSearch: React.FC = () => {
             onClick={run}
             disabled={busy || !teamId || problems.length > 0}
             className="mt-6 w-full font-label text-label font-semibold uppercase px-4 py-3
-                       bg-ink text-paper inline-flex items-center justify-center gap-2
-                       hover:bg-field-dark disabled:opacity-40"
+                       bg-desert-clay text-[#1a0f06] inline-flex items-center justify-center gap-2
+                       hover:bg-[#C25A3A] disabled:opacity-40"
             style={{ minHeight: 44 }}
           >
             <Search className="w-4 h-4" aria-hidden="true" />
             {busy ? 'Searching…' : 'Search'}
           </button>
 
-          {error && <p className="mt-4 text-sm text-loss max-w-read">{error}</p>}
+          {error && <p className="mt-4 text-sm text-[#e5655a] max-w-read">{error}</p>}
         </div>
 
         {/* -------------------------------------------------- the results */}
         <div>
           {!data ? (
-            <div className="border border-dashed border-rule-strong p-8 max-w-read">
+            <div className="border border-dashed border-desert-faint p-8 max-w-read">
               <h3 className="label mb-2">No search run yet</h3>
-              <p className="text-sm text-ink-soft">
+              <p className="text-sm text-desert-muted">
                 Pick a club and press Search. Leave the brief empty and Kumü
                 uses what the club has declared it needs.
               </p>
             </div>
           ) : (
             <>
-              <div className="flex items-baseline justify-between gap-4 pb-3 border-b border-rule-strong">
+              <div className="flex items-baseline justify-between gap-4 pb-3 border-b border-desert-faint">
                 <h2 className="font-display text-2xl m-0">
                   For {data.team.name}{' '}
-                  <span className="text-ink-faint tabular">({data.results.length})</span>
+                  <span className="text-desert-faint tabular">({data.results.length})</span>
                 </h2>
                 <button
                   type="button"
                   onClick={() => setSortByCoverage((v) => !v)}
-                  className="label text-ink-soft hover:text-ink underline underline-offset-4"
+                  className="label text-desert-muted hover:text-desert-sand underline underline-offset-4"
                 >
                   {sortByCoverage ? 'Sort by rank' : 'Sort by coverage'}
                 </button>
@@ -314,7 +314,7 @@ const ClubSearch: React.FC = () => {
               {allNearMiss && (
                 <div className="mt-4 border border-dashed border-flag p-5 max-w-read">
                   <h3 className="label text-flag-mark mb-2">Nobody meets this brief</h3>
-                  <p className="text-sm text-ink-soft">
+                  <p className="text-sm text-desert-muted">
                     Every player below fails the same single condition —{' '}
                     {data.results[0].missed}. They are shown because each one
                     fails only that, and a brief nobody meets is worth saying
@@ -323,17 +323,17 @@ const ClubSearch: React.FC = () => {
                 </div>
               )}
 
-              <p className="mt-3 max-w-read text-xs text-ink-faint">{data.basis}</p>
+              <p className="mt-3 max-w-read text-xs text-desert-faint">{data.basis}</p>
 
               {universalGaps.length > 0 && (
-                <p className="mt-2 max-w-read text-xs text-ink-faint">
+                <p className="mt-2 max-w-read text-xs text-desert-faint">
                   Unassessed for every player here:{' '}
                   {universalGaps.map((c) => c.detail || c.name.toLowerCase()).join(' ')}
                 </p>
               )}
 
               {data.results.length === 0 && (
-                <p className="mt-6 text-sm text-ink-soft max-w-read">
+                <p className="mt-6 text-sm text-desert-muted max-w-read">
                   Nobody in the readable population matches this brief. Widen it,
                   or clear the positions to use the club&apos;s declared needs.
                 </p>
@@ -354,7 +354,7 @@ const ClubSearch: React.FC = () => {
                     {opensNearMisses && (
                       <div className="mt-8 mb-2 pt-5 border-t-2 border-flag">
                         <div className="label text-flag-mark">Near misses</div>
-                        <p className="mt-1 max-w-read text-sm text-ink-soft">
+                        <p className="mt-1 max-w-read text-sm text-desert-muted">
                           Each of these fails exactly one condition of the brief
                           and nothing else. They are ranked among themselves, so
                           the score picks up again here rather than continuing
@@ -363,16 +363,16 @@ const ClubSearch: React.FC = () => {
                       </div>
                     )}
                     <div
-                      className={`py-4 border-b border-rule last:border-0 ${
+                      className={`py-4 border-b border-desert-hair last:border-0 ${
                         r.near_miss ? 'border-l-2 border-l-flag pl-4' : ''
                       }`}
                     >
                       <div className="flex items-baseline gap-4">
-                        <div className="label text-ink-faint tabular w-6 shrink-0">
+                        <div className="label text-desert-faint tabular w-6 shrink-0">
                           {String(r.rank).padStart(2, '0')}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <div className="font-medium text-ink">{r.player.name}</div>
+                          <div className="font-medium text-desert-sand">{r.player.name}</div>
                           <div className="label mt-0.5">
                             {describe(r.player.position, r.player.nationality,
                                       r.player.current_team)}
@@ -409,7 +409,7 @@ const ClubSearch: React.FC = () => {
                       )}
 
                       {missing.length > 0 && (
-                        <p className="mt-2 ml-10 text-xs text-ink-faint max-w-read">
+                        <p className="mt-2 ml-10 text-xs text-desert-faint max-w-read">
                           Not assessed:{' '}
                           {missing.map((c) => c.detail || c.name.toLowerCase()).join(' ')}
                         </p>
