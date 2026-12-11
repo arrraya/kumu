@@ -6,7 +6,7 @@
 
 @layer base {
   body {
-    @apply bg-paper text-ink font-sans antialiased;
+    @apply bg-desert-bg text-desert-sand font-sans antialiased;
   }
 
   /* Tabular figures everywhere a number can change: a column of values that
@@ -16,13 +16,13 @@
   }
 
   h1, h2, h3 {
-    @apply font-display text-ink;
+    @apply font-display text-desert-sand;
     font-weight: 700;
     letter-spacing: -0.03em;
   }
 
   :focus-visible {
-    @apply outline-none ring-2 ring-field ring-offset-2 ring-offset-paper;
+    @apply outline-none ring-2 ring-desert-clay ring-offset-2 ring-offset-desert-bg;
   }
 }
 
@@ -76,67 +76,67 @@
 
   /* Condensed caps. Every label, axis and column head in the product. */
   .label {
-    @apply font-label text-label font-semibold uppercase text-ink-faint;
+    @apply font-label text-label font-semibold uppercase text-desert-muted;
   }
 
   .figure {
-    @apply font-display text-data-md text-ink tabular;
+    @apply font-display text-data-md text-desert-sand tabular;
     font-weight: 700;
   }
 
   .figure-lg {
-    @apply font-display text-data-lg text-ink tabular;
+    @apply font-display text-data-lg text-desert-sand tabular;
     font-weight: 700;
   }
 
   .figure-hero {
-    @apply font-display text-data-xl text-ink tabular;
+    @apply font-display text-data-xl text-desert-sand tabular;
     font-weight: 700;
   }
 
   /* A document section, not a card: rules separate, they do not enclose. */
   .section {
-    @apply border-t border-rule pt-8 mt-10;
+    @apply border-t border-desert-hair pt-8 mt-10;
   }
 
   /* A masthead rule is heavier than a section rule: the eye needs to know
      where the page starts without reading anything. */
   .masthead {
-    @apply border-b-[3px] border-ink pb-5;
+    @apply border-b-[3px] border-desert-hair pb-5;
   }
 
   .panel {
-    @apply bg-paper-card border border-rule p-6;
+    @apply bg-desert-surface border border-desert-hair p-6;
   }
 
   /* The pitch ground. Only ever under a spatial figure, never behind text. */
   .pitch {
-    @apply bg-grass border-2 border-ink;
+    @apply bg-grass border-2 border-desert-hair;
   }
 
   /* PERCENTILE BARS. Track then fill, one row per series, stacked so the two
      players read as a pair rather than as two separate charts. */
   .bar-track {
-    @apply h-2.5 bg-paper-sunk;
+    @apply h-2.5 bg-desert-sunk;
   }
 
-  .bar-a { @apply h-2.5 bg-clay; }
-  .bar-b { @apply h-2.5 bg-slate; }
+  .bar-a { @apply h-2.5 bg-desert-clay; }
+  .bar-b { @apply h-2.5 bg-[#5a8ac0]; }
 
   .btn-primary {
-    @apply px-5 py-3 bg-field text-paper font-semibold
-           hover:bg-field-dark transition-colors;
+    @apply px-5 py-3 bg-desert-clay text-[#1a0f06] font-semibold
+           hover:bg-[#C25A3A] transition-colors;
     min-height: 44px;
   }
 
   .btn-quiet {
-    @apply px-5 py-3 border-2 border-ink text-ink font-semibold
-           hover:bg-paper-sunk transition-colors;
+    @apply px-5 py-3 border-2 border-desert-hair text-desert-sand font-semibold
+           hover:bg-desert-sunk transition-colors;
     min-height: 44px;
   }
 
   /* Kept so existing markup keeps working while components are migrated. */
   .card {
-    @apply bg-paper-card border border-rule p-6;
+    @apply bg-desert-surface border border-desert-hair p-6;
   }
 }

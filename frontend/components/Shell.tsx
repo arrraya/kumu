@@ -88,7 +88,7 @@ export default function Shell({ activeView, setActiveView, children }: ShellProp
           </div>
           <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-desert-hair bg-desert-panel text-[12px] font-semibold text-desert-muted">AR</div>
         </header>
-        <main className="min-h-screen flex-1 bg-paper text-ink">{children}</main>
+        <main className="min-h-screen flex-1 bg-desert-bg text-desert-sand">{children}</main>
       </div>
     </div>
   )
