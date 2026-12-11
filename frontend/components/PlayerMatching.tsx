@@ -119,20 +119,20 @@ const PlayerMatching: React.FC<PlayerMatchingProps> = ({
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       <div className="masthead mb-8">
-        <div className="label text-clay-ink mb-3">
+        <div className="label text-desert-clay mb-3">
           Matching · {mode === 'player' ? 'which clubs fit a player' : 'which players fit a club'}
         </div>
         <h1 className="font-display text-4xl md:text-5xl leading-none m-0">
           {mode === 'player' ? 'Player matching' : 'Club search'}
         </h1>
-        <p className="mt-4 max-w-read text-lg text-ink-soft">
+        <p className="mt-4 max-w-read text-lg text-desert-muted">
           {mode === 'player'
             ? 'Pick a player and Kumü ranks the clubs they could join by how well the squad, the style and the budget actually line up.'
             : 'Start from the squad. Say what the club needs and Kumü ranks the players who could fill it — saying, for each one, how much of the brief it could actually judge.'}
         </p>
       </div>
 
-      <div className="flex gap-0 mb-10 border-b border-rule-strong">
+      <div className="flex gap-0 mb-10 border-b border-desert-faint">
         {([['player', 'From a player'], ['club', 'From a club']] as const).map(([m, label]) => (
           <button
             key={m}
@@ -140,8 +140,8 @@ const PlayerMatching: React.FC<PlayerMatchingProps> = ({
             onClick={() => setMode(m)}
             className={`font-label text-label font-semibold uppercase px-4 py-3 border-b-2 -mb-px ${
               mode === m
-                ? 'border-clay text-ink'
-                : 'border-transparent text-ink-faint hover:text-ink-soft'
+                ? 'border-clay text-desert-sand'
+                : 'border-transparent text-desert-faint hover:text-desert-muted'
             }`}
           >
             {label}
@@ -154,7 +154,7 @@ const PlayerMatching: React.FC<PlayerMatchingProps> = ({
       <>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-1">
-          <div className="bg-paper-card border border-rule p-5 mb-5">
+          <div className="bg-desert-surface border border-desert-hair p-5 mb-5">
             <h3 className="text-lg font-semibold mb-4">Filters</h3>
             <div className="space-y-4">
               <input
@@ -200,7 +200,7 @@ const PlayerMatching: React.FC<PlayerMatchingProps> = ({
             </div>
           </div>
           
-          <div className="bg-paper-card rounded-lg shadow-md p-4">
+          <div className="bg-desert-surface rounded-lg shadow-md p-4">
             <h3 className="text-lg font-semibold mb-4">Available Players</h3>
             {loading ? (
               <div>Loading players...</div>
@@ -222,24 +222,24 @@ const PlayerMatching: React.FC<PlayerMatchingProps> = ({
         <div className="lg:col-span-2">
           {selectedPlayer ? (
             <>
-              <div className="bg-paper-card p-6 rounded-lg shadow-md mb-6">
+              <div className="bg-desert-surface p-6 rounded-lg shadow-md mb-6">
                 <div className="flex items-center gap-6">
-                  <div className="w-24 h-24  bg-paper-sunk flex items-center justify-center">
-                    <User className="w-12 h-12 text-ink-soft" />
+                  <div className="w-24 h-24  bg-desert-sunk flex items-center justify-center">
+                    <User className="w-12 h-12 text-desert-muted" />
                   </div>
                   <div className="flex-1">
-                    <h2 className="text-2xl font-bold text-ink">{selectedPlayer.name}</h2>
+                    <h2 className="text-2xl font-bold text-desert-sand">{selectedPlayer.name}</h2>
                     {/* "age n/a" was printed unconditionally, from the days when
                         no source carried a birth date. Some do now, so this card
                         said "age n/a" about a player whose scouting report, one
                         click away, opened with "Age 22". Same player, two screens,
                         two answers. */}
-                    <div className="text-ink-soft mt-1">
+                    <div className="text-desert-muted mt-1">
                       {selectedPlayer.position} • {selectedPlayer.nationality}
                       {typeof selectedPlayer.age === 'number' ? (
                         <span>{' '}• age {selectedPlayer.age}</span>
                       ) : (
-                        <span className="text-ink-faint" title="This data source carries no birth date for this player">
+                        <span className="text-desert-faint" title="This data source carries no birth date for this player">
                           {' '}• age not recorded
                         </span>
                       )}
@@ -249,17 +249,17 @@ const PlayerMatching: React.FC<PlayerMatchingProps> = ({
                         Kumü never estimated, presented as one it had. The
                         estimate does exist, but it is made per club and shown
                         on the match cards below as the recommended offer. */}
-                    <div className="text-ink-soft">
+                    <div className="text-desert-muted">
                       {typeof selectedPlayer.marketValue === 'number'
                         && selectedPlayer.marketValue > 0 ? (
                         <>
                           {formatMoney(selectedPlayer.marketValue)}
-                          <span className="text-ink-faint text-sm" title="Kumu-estimated value derived from the performance index">
+                          <span className="text-desert-faint text-sm" title="Kumu-estimated value derived from the performance index">
                             {' '}(estimated)
                           </span>
                         </>
                       ) : (
-                        <span className="text-ink-faint text-sm">
+                        <span className="text-desert-faint text-sm">
                           No valuation supplied — see the recommended offer per club below
                         </span>
                       )}
@@ -295,9 +295,9 @@ const PlayerMatching: React.FC<PlayerMatchingProps> = ({
 
             </>
           ) : (
-            <div className="bg-paper-sunk rounded-lg p-12 text-center">
-              <User className="w-16 h-16 text-ink-faint mx-auto mb-4" />
-              <p className="text-ink-soft">Select a player to see matching teams</p>
+            <div className="bg-desert-sunk rounded-lg p-12 text-center">
+              <User className="w-16 h-16 text-desert-faint mx-auto mb-4" />
+              <p className="text-desert-muted">Select a player to see matching teams</p>
             </div>
           )}
         </div>
