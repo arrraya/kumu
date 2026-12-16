@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { api } from '@/lib/api'
 import { valueMark, valueTitle, money } from '@/lib/provenance'
+import PressFilter from './PressFilter'
 
 interface DashboardProps {
   setActiveView?: (view: string) => void
@@ -423,6 +424,8 @@ const Dashboard: React.FC<DashboardProps> = ({ setActiveView }) => {
           </aside>
 
         </div>
+
+        <PressFilter />
       </div>
     </div>
   )

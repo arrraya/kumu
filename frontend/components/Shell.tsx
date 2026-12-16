@@ -87,7 +87,7 @@ export default function Shell({ activeView, setActiveView, children }: ShellProp
   const dirMark = item.dir === 'down' ? '▼' : item.dir === 'up' ? '▲' : '●'
 
   const pressWidget = (
-    <div className="mt-auto">
+    <div className="mt-2">
       <div className="rounded-lg border border-desert-hair bg-desert-sunk/50 p-3">
         <div className="mb-2 flex items-center gap-2 font-label text-[10px] uppercase tracking-[0.14em] text-desert-muted">
           <span className="h-1.5 w-1.5 rounded-full bg-[#2bbf4a]" aria-hidden /> In the press · fit
