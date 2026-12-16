@@ -1,5 +1,5 @@
 'use client'
-import { useState, type ReactNode } from 'react'
+import { useState, useEffect, type ReactNode } from 'react'
 import { Home, Search, FileText, BarChart3, TrendingUp, Shield, Upload, Users, Menu, X } from 'lucide-react'
 
 interface ShellProps {
@@ -18,14 +18,36 @@ const NAV = [
   { id: 'upload', name: 'Your Data', Icon: Upload },
 ]
 
+// Seed headlines (real, from the web) with the fit term each one moves. This is
+// the sidebar face of the press filter: a live feed would replace the seed, the
+// fit read stays Kümü's. dir: down = a fit term falls, up = rises, watch = flagged.
+const PRESS = [
+  { src: 'ESPN', player: 'Bruno Fernandes', head: 'Masterclass piles pressure on United to keep him', term: 'Availability', dir: 'down' },
+  { src: 'Flashscore', player: 'Kimmich', head: 'Extends Bayern deal to 2029', term: 'Availability', dir: 'down' },
+  { src: 'Goal', player: 'Kimmich', head: 'Out of World Cup qualifier with ankle injury', term: 'Form', dir: 'down' },
+  { src: 'ESPN', player: 'Bruno Fernandes', head: 'Galatasaray eye a move', term: 'Availability', dir: 'up' },
+  { src: 'Goal', player: 'Messi', head: 'Contract “final details” being settled', term: 'Market anchor', dir: 'watch' },
+  { src: 'Goal', player: 'Mbappé', head: 'Longevity to match the GOATs questioned', term: 'Growth', dir: 'watch' },
+]
+
 /**
  * The 2.0 shell: a dark "reflector" rail framing the paper content. The old
  * top Navigation hid its tabs under `md` with no replacement, so the whole app
  * was unreachable from a phone past the dashboard. Here the rail becomes a
- * hamburger drawer under `md`, so every view is one tap away on mobile.
+ * hamburger drawer under `md`, so every view is one tap away on mobile. The
+ * foot of the rail carries a press→fit ticker that fills the space below the
+ * tabs and ties live headlines to the fit engine.
  */
 export default function Shell({ activeView, setActiveView, children }: ShellProps) {
   const [open, setOpen] = useState(false)
+  const [pi, setPi] = useState(0)
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const t = setInterval(() => setPi((p) => (p + 1) % PRESS.length), 4500)
+    return () => clearInterval(t)
+  }, [])
+
   const go = (id: string) => { setActiveView(id); setOpen(false) }
 
   const navList = (
@@ -56,11 +78,44 @@ export default function Shell({ activeView, setActiveView, children }: ShellProp
     </div>
   )
 
+  const item = PRESS[pi]
+  const dirColor = item.dir === 'down'
+    ? 'border-[#e5655a]/35 text-[#e5655a]'
+    : item.dir === 'up'
+      ? 'border-[#2bbf4a]/35 text-[#2bbf4a]'
+      : 'border-desert-hair text-desert-muted'
+  const dirMark = item.dir === 'down' ? '▼' : item.dir === 'up' ? '▲' : '●'
+
+  const pressWidget = (
+    <div className="mt-auto">
+      <div className="rounded-lg border border-desert-hair bg-desert-sunk/50 p-3">
+        <div className="mb-2 flex items-center gap-2 font-label text-[10px] uppercase tracking-[0.14em] text-desert-muted">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#2bbf4a]" aria-hidden /> In the press · fit
+        </div>
+        <button type="button" onClick={() => setActiveView('dashboard')} className="block w-full text-left">
+          <div key={pi} className="press-fade">
+            <div className="text-[11px] font-semibold text-desert-clay">{item.src} · {item.player}</div>
+            <div className="mt-1 line-clamp-2 text-[12px] leading-snug text-desert-sand">{item.head}</div>
+            <div className={`mt-2 inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10.5px] ${dirColor}`}>
+              <span className="font-bold">{dirMark}</span> {item.term}
+            </div>
+          </div>
+        </button>
+        <div className="mt-2.5 flex gap-1" aria-hidden>
+          {PRESS.map((_, i) => (
+            <span key={i} className={`h-0.5 flex-1 rounded ${i === pi ? 'bg-desert-clay' : 'bg-desert-hair'}`} />
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+
   return (
     <div className="min-h-screen md:grid md:grid-cols-[244px_1fr]">
       <aside className="sticky top-0 hidden h-screen flex-col gap-6 border-r border-desert-hair bg-desert-surface p-4 md:flex">
         {brand}
         {navList}
+        {pressWidget}
       </aside>
 
       <div className={`fixed inset-0 z-40 bg-black/60 transition-opacity md:hidden ${open ? 'opacity-100' : 'pointer-events-none opacity-0'}`} onClick={() => setOpen(false)} aria-hidden />
@@ -71,6 +126,7 @@ export default function Shell({ activeView, setActiveView, children }: ShellProp
         </button>
         {brand}
         {navList}
+        {pressWidget}
       </aside>
 
       <div className="flex min-w-0 flex-col">

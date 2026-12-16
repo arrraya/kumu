@@ -140,3 +140,8 @@
     @apply bg-desert-surface border border-desert-hair p-6;
   }
 }
+
+/* Press ticker fade (sidebar) */
+@keyframes pressfade { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+.press-fade { animation: pressfade .5s ease; }
+@media (prefers-reduced-motion: reduce) { .press-fade { animation: none; } }
