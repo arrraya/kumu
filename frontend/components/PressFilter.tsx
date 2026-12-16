@@ -81,13 +81,13 @@ export default function PressFilter() {
 
   const pool = active === 'all' ? NEWS : NEWS.filter((n) => n.key === active)
   poolLenRef.current = pool.length
-  const visible = Math.min(3, pool.length)
+  const visible = Math.min(4, pool.length)
 
   useEffect(() => { setWin(0) }, [active])
   useEffect(() => {
     if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const t = setInterval(() => {
-      if (pausedRef.current || dossierRef.current || poolLenRef.current <= 3) return
+      if (pausedRef.current || dossierRef.current || poolLenRef.current <= 4) return
       setWin((w) => w + 1)
     }, 3600)
     return () => clearInterval(t)
@@ -125,7 +125,7 @@ export default function PressFilter() {
         )}
       </div>
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-3"
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
         onMouseEnter={() => { pausedRef.current = true }}
         onMouseLeave={() => { pausedRef.current = false }}>
         {Array.from({ length: visible }).map((_, i) => {
