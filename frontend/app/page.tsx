@@ -19,7 +19,11 @@ export default function Home() {
   const [selectedMatch, setSelectedMatch] = useState<Match | null>(null)
 
   return (
-    <Shell activeView={activeView} setActiveView={setActiveView}>
+    <Shell
+      activeView={activeView}
+      setActiveView={setActiveView}
+      onSearchPick={(p: Player) => { setSelectedPlayer(p); setActiveView('matching') }}
+    >
       {activeView === 'dashboard' && <Dashboard setActiveView={setActiveView} />}
 
       {activeView === 'matching' && (

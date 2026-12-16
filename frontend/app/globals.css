@@ -145,3 +145,15 @@
 @keyframes pressfade { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
 .press-fade { animation: pressfade .5s ease; }
 @media (prefers-reduced-motion: reduce) { .press-fade { animation: none; } }
+
+/* desert form controls — native inputs/selects were rendering white on dark */
+@layer base {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select,
+  textarea {
+    @apply bg-desert-sunk text-desert-sand;
+    border-color: theme('colors.desert.hair');
+    color-scheme: dark;
+  }
+  ::placeholder { @apply text-desert-faint; opacity: 1; }
+}

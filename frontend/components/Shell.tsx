@@ -1,10 +1,12 @@
 'use client'
 import { useState, useEffect, type ReactNode } from 'react'
+import { api } from '@/lib/api'
 import { Home, Search, FileText, BarChart3, TrendingUp, Shield, Upload, Users, Menu, X } from 'lucide-react'
 
 interface ShellProps {
   activeView: string
   setActiveView: (v: string) => void
+  onSearchPick?: (player: any) => void
   children: ReactNode
 }
 
@@ -31,16 +33,30 @@ const PRESS = [
 ]
 
 /**
- * The 2.0 shell: a dark "reflector" rail framing the paper content. The old
- * top Navigation hid its tabs under `md` with no replacement, so the whole app
- * was unreachable from a phone past the dashboard. Here the rail becomes a
- * hamburger drawer under `md`, so every view is one tap away on mobile. The
- * foot of the rail carries a press→fit ticker that fills the space below the
- * tabs and ties live headlines to the fit engine.
+ * The 2.0 shell: a dark "reflector" rail framing the content. The rail becomes a
+ * hamburger drawer under md (mobile nav fix). The top bar carries a working
+ * player search; the foot of the rail carries a press→fit ticker.
  */
-export default function Shell({ activeView, setActiveView, children }: ShellProps) {
+export default function Shell({ activeView, setActiveView, onSearchPick, children }: ShellProps) {
   const [open, setOpen] = useState(false)
   const [pi, setPi] = useState(0)
+
+  // --- top-bar search ---
+  const [q, setQ] = useState('')
+  const [players, setPlayers] = useState<any[]>([])
+  const [loaded, setLoaded] = useState(false)
+  const [sopen, setSopen] = useState(false)
+
+  const loadPlayers = async () => {
+    if (loaded) return
+    setLoaded(true)
+    try { const d = await api.players.getAll({ limit: 500 }); setPlayers(d || []) }
+    catch (e) { console.error('Search load failed:', e) }
+  }
+  const results = q.trim()
+    ? players.filter((p) => p.name?.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 7)
+    : []
+  const pick = (p: any) => { setQ(''); setSopen(false); onSearchPick ? onSearchPick(p) : setActiveView('matching') }
 
   useEffect(() => {
     if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -79,11 +95,8 @@ export default function Shell({ activeView, setActiveView, children }: ShellProp
   )
 
   const item = PRESS[pi]
-  const dirColor = item.dir === 'down'
-    ? 'border-[#e5655a]/35 text-[#e5655a]'
-    : item.dir === 'up'
-      ? 'border-[#2bbf4a]/35 text-[#2bbf4a]'
-      : 'border-desert-hair text-desert-muted'
+  const dirColor = item.dir === 'down' ? 'border-[#e5655a]/35 text-[#e5655a]'
+    : item.dir === 'up' ? 'border-[#2bbf4a]/35 text-[#2bbf4a]' : 'border-desert-hair text-desert-muted'
   const dirMark = item.dir === 'down' ? '▼' : item.dir === 'up' ? '▲' : '●'
 
   const pressWidget = (
@@ -110,6 +123,37 @@ export default function Shell({ activeView, setActiveView, children }: ShellProp
     </div>
   )
 
+  const searchBox = (
+    <div className="relative min-w-0 flex-1">
+      <div className="flex items-center gap-2 rounded-lg border border-desert-hair bg-desert-sunk px-3 py-2">
+        <Search className="h-[15px] w-[15px] shrink-0 text-desert-muted" aria-hidden />
+        <input
+          value={q}
+          onChange={(e) => { setQ(e.target.value); setSopen(true) }}
+          onFocus={() => { loadPlayers(); setSopen(true) }}
+          onBlur={() => setTimeout(() => setSopen(false), 150)}
+          onKeyDown={(e) => { if (e.key === 'Enter' && results[0]) pick(results[0]) }}
+          placeholder="Search players, clubs, reports…"
+          className="w-full border-0 bg-transparent p-0 text-[13px] text-desert-sand outline-none placeholder:text-desert-muted focus:ring-0"
+          aria-label="Search players"
+        />
+      </div>
+      {sopen && q.trim() && (
+        <div className="absolute left-0 right-0 top-full z-40 mt-1 overflow-hidden rounded-lg border border-desert-hair bg-desert-surface shadow-2xl">
+          {results.length === 0 ? (
+            <div className="px-3 py-3 text-[12px] text-desert-muted">{loaded ? 'No players match.' : 'Loading players…'}</div>
+          ) : results.map((p) => (
+            <button key={p.id} type="button" onMouseDown={(e) => { e.preventDefault(); pick(p) }}
+              className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-desert-sunk">
+              <span className="truncate text-[13px] text-desert-sand">{p.name}</span>
+              <span className="ml-auto shrink-0 text-[11px] text-desert-muted">{p.position}{p.currentTeam ? ` · ${p.currentTeam}` : ''}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+
   return (
     <div className="min-h-screen md:grid md:grid-cols-[244px_1fr]">
       <aside className="sticky top-0 hidden h-screen flex-col gap-6 border-r border-desert-hair bg-desert-surface p-4 md:flex">
@@ -130,15 +174,12 @@ export default function Shell({ activeView, setActiveView, children }: ShellProp
       </aside>
 
       <div className="flex min-w-0 flex-col">
-        <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-desert-hair bg-desert-bg/90 px-4 py-2.5 backdrop-blur md:px-5">
+        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-desert-hair bg-desert-bg/90 px-4 py-2.5 backdrop-blur md:px-5">
           <button onClick={() => setOpen(true)} aria-label="Open menu"
             className="grid h-9 w-9 place-items-center rounded-lg border border-desert-hair text-desert-sand md:hidden">
             <Menu className="h-[18px] w-[18px]" />
           </button>
-          <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-desert-hair bg-desert-sunk px-3 py-2 text-desert-muted">
-            <Search className="h-[15px] w-[15px] shrink-0" aria-hidden />
-            <span className="truncate text-[13px]">Search players, clubs, reports…</span>
-          </div>
+          {searchBox}
           <div className="hidden items-center gap-2 whitespace-nowrap text-[12px] text-desert-muted sm:flex">
             <span className="h-[7px] w-[7px] rounded-full bg-[#2bbf4a]" aria-hidden /> Data: StatsBomb · verified
           </div>
