@@ -18,7 +18,10 @@ import { formatMoney } from '@/lib/money';
 import PitchMap from '@/components/PitchMap'
 import PoseClip from '@/components/PoseClip'
 
+const TIP = { background: '#2D2217', border: '1px solid #7A654E', borderRadius: 8, color: '#F6EDDF', fontSize: 13 }
+
 interface ScoutingReportProps {
+  onStart: () => void;
   player: Player | null;
   match: Match | null;
 }
@@ -239,7 +242,7 @@ interface ScoutingReportData {
   };
 }
 
-const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
+const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match, onStart }) => {
   const [report, setReport] = useState<ScoutingReportData | null>(null);
   const [activeSection, setActiveSection] = useState('executive');
   const [loading, setLoading] = useState(true);
@@ -329,14 +332,14 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
   const formatPercentage = (value: number) => `${value.toFixed(1)}%`;
 
   const sections = [
-    { id: 'executive', name: 'Executive Summary', icon: FileText },
-    { id: 'statistical', name: 'Statistical Analysis', icon: TrendingUp },
-    { id: 'tactical', name: 'Tactical Fit', icon: Target },
-    { id: 'physical', name: 'Physical Profile', icon: Activity },
-    { id: 'market', name: 'Market Analysis', icon: DollarSign },
-    { id: 'comparison', name: 'Comparisons', icon: Users },
-    { id: 'risk', name: 'Risk Assessment', icon: Shield },
-    { id: 'negotiation', name: 'Negotiation Strategy', icon: Briefcase }
+    { id: 'executive', name: 'Summary', icon: FileText },
+    { id: 'statistical', name: 'Statistics', icon: TrendingUp },
+    { id: 'tactical', name: 'Tactical fit', icon: Target },
+    { id: 'physical', name: 'Physical profile', icon: Activity },
+    { id: 'market', name: 'Market', icon: DollarSign },
+    { id: 'comparison', name: 'Comparison', icon: Users },
+    { id: 'risk', name: 'Risk', icon: Shield },
+    { id: 'negotiation', name: 'Negotiation', icon: Briefcase }
   ];
 
   /**
@@ -391,8 +394,8 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
     // whether or not it had anything to measure.
     if (score === null || level === null) {
       return (
-        <div className="border border-dashed border-desert-faint p-6 max-w-read">
-          <h4 className="label mb-2">Overall risk — not assessed</h4>
+        <div className="absent max-w-read">
+          <h3 className="m-0 mb-2 text-base">Overall risk: not assessed</h3>
           <p className="text-sm text-desert-muted">
             {basis ?? 'No risk could be assessed from this source.'}
           </p>
@@ -407,7 +410,7 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
           <path
             d="M 10 50 A 40 40 0 0 1 90 50"
             fill="none"
-            stroke="#2C2014"
+            stroke="#3A2D20"
             strokeWidth="8"
           />
           <path
@@ -419,9 +422,9 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
           />
           <defs>
             <linearGradient id="riskGradient">
-              <stop offset="0%" stopColor="#E58A52" />
-              <stop offset="50%" stopColor="#B07A20" />
-              <stop offset="100%" stopColor="#A3372B" />
+              <stop offset="0%" stopColor="#D9743A" />
+              <stop offset="50%" stopColor="#E6B65C" />
+              <stop offset="100%" stopColor="#F2806F" />
             </linearGradient>
           </defs>
           <line
@@ -429,11 +432,11 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
             y1="50"
             x2="50"
             y2="20"
-            stroke="#AD9C81"
+            stroke="#C9B79F"
             strokeWidth="2"
             transform={`rotate(${rotation} 50 50)`}
           />
-          <circle cx="50" cy="50" r="3" fill="#AD9C81" />
+          <circle cx="50" cy="50" r="3" fill="#C9B79F" />
         </svg>
         <div className="text-center mt-2">
           <div className="text-lg font-semibold">{level} risk</div>
@@ -454,7 +457,7 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
             "Not assessed" in the cards directly below, showed the figure and
             nothing else. */}
         {basis && (
-          <p className="mt-3 text-xs text-desert-muted leading-snug text-center">
+          <p className="mt-3 text-[13px] text-desert-muted leading-snug text-center">
             {basis}
           </p>
         )}
@@ -464,7 +467,7 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-desert-clay/10 flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-desert-hair mx-auto"></div>
           <p className="mt-4 text-desert-muted">Loading scouting report...</p>
@@ -475,27 +478,26 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
 
   if (!report || !player || !match) {
     return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="bg-desert-surface p-12 rounded-sm shadow-md text-center">
-          <FileText className="w-16 h-16 text-desert-faint mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-desert-muted">No report available</h3>
-          <p className="text-sm text-desert-faint mt-2">
-            Select a player and team match to generate a scouting report
-          </p>
-        </div>
+      <div className="page">
+        <h1 className="page-title">Scouting report</h1>
+        <p className="page-lede">
+          A report reads one player against one club. Choose a player, pick a club that fits,
+          and open the report from its card.
+        </p>
+        <button type="button" className="btn-primary mt-6" onClick={onStart}>Choose a player</button>
       </div>
     );
   }
 
   const renderExecutiveSummary = () => (
     <div className="space-y-6">
-      <div className="bg-desert-surface border border-desert-hair rounded-sm p-6">
-        <div className="flex items-center justify-between mb-6">
-          <h3 className="text-xl font-semibold">Assessment</h3>
+      <div className="panel">
+        <div className="mb-4">
+          <h2 className="m-0 text-2xl">Assessment</h2>
         </div>
         
-        <div className="border-t pt-4">
-          <h4 className="font-medium text-desert-muted mb-3">Key Findings</h4>
+        <div>
+          <h4 className="font-medium text-desert-muted mb-3">Key findings</h4>
           <ul className="space-y-2">
             {report.executive_summary.key_findings.map((finding: any, i: number) => {
               // Findings arrive as {text, origin}; older reports stored plain
@@ -508,7 +510,7 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
                 : ''
               return (
                 <li key={i} className="flex items-start gap-3">
-                  <span className="mt-2 w-1 h-1  bg-desert-surface-faint shrink-0" />
+                  <span className="mt-2 w-1 h-1  bg-desert-faint shrink-0" />
                   <span className={`text-desert-muted ${mark}`}>{text}</span>
                 </li>
               )
@@ -516,8 +518,8 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
           </ul>
         </div>
 
-        <div className="mt-6 p-4 bg-desert-sunk rounded-sm">
-          <p className="text-sm text-desert-muted italic">"{report.executive_summary.executive_statement}"</p>
+        <div className="mt-6 rounded-lg bg-desert-panel p-4">
+          <p className="text-sm text-desert-muted ">{report.executive_summary.executive_statement}</p>
         </div>
 
         {/* A closing line, not a boxed alert. The verdict already leads the
@@ -525,7 +527,7 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
             read as a second, separate finding. This says what to do next and
             gets out of the way. */}
         <p className="mt-6 pt-4 border-t border-desert-hair text-desert-muted">
-          <span className="text-desert-faint">Next step — </span>
+          <span className="text-desert-faint">Next step: </span>
           {report.executive_summary.action}
         </p>
       </div>
@@ -534,8 +536,8 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
 
   const renderStatisticalAnalysis = () => (
     <div className="space-y-6">
-      <div className="bg-desert-surface border border-desert-hair rounded-sm p-6">
-        <h3 className="text-xl font-semibold mb-6">Performance Metrics</h3>
+      <div className="panel">
+        <h2 className="m-0 mb-6 text-2xl">Performance metrics</h2>
         
         {/* An empty list used to render as a titled box with nothing in
             it, and a reader completes that as "no weaknesses". It means one
@@ -566,12 +568,12 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
           return (
             <>
               <div className="grid-zones gap-6 mb-6">
-                <div className="col-span-6 md:col-span-3 bg-desert-clay/10 p-4 rounded-sm">
-                  <h4 className="font-medium text-desert-sand mb-3">Statistical Strengths</h4>
+                <div className="col-span-6 md:col-span-3 rounded-lg bg-desert-panel p-4">
+                  <h4 className="font-medium text-desert-sand mb-3">Statistical strengths</h4>
                   {stats.statistical_strengths.length > 0 ? (
                     <ul className="space-y-2">
                       {stats.statistical_strengths.map((strength, i) => (
-                        <li key={i} className="text-sm text-desert-clay flex items-start gap-2">
+                        <li key={i} className="text-sm text-desert-sand flex items-start gap-2">
                           <TrendingUp className="w-4 h-4 mt-0.5 flex-shrink-0" />
                           <span>{strength}</span>
                         </li>
@@ -584,12 +586,12 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
                   )}
                 </div>
 
-                <div className="col-span-6 md:col-span-3 bg-flag-wash p-4 rounded-sm">
-                  <h4 className="font-medium text-flag mb-3">Areas for Development</h4>
+                <div className="col-span-6 md:col-span-3 rounded-lg bg-flag-wash p-4 rounded-lg">
+                  <h4 className="font-medium text-flag mb-3">Areas for development</h4>
                   {stats.statistical_weaknesses.length > 0 ? (
                     <ul className="space-y-2">
                       {stats.statistical_weaknesses.map((weakness, i) => (
-                        <li key={i} className="text-sm text-flag flex items-start gap-2">
+                        <li key={i} className="text-sm text-desert-sand flex items-start gap-2">
                           <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
                           <span>{weakness}</span>
                         </li>
@@ -603,7 +605,7 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
                 </div>
               </div>
               {nota && (
-                <p className="text-xs text-desert-muted mb-6 leading-snug">{nota}</p>
+                <p className="text-[13px] text-desert-muted mb-6 leading-snug">{nota}</p>
               )}
             </>
           );
@@ -614,7 +616,7 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
               is the score of a maximally erratic player, and "Direction:
               neutral", which is a verdict. Eighty-five of a hundred and one
               players sit below the gate, so this was the ordinary case. */}
-          <div className="col-span-6 sm:col-span-3 bg-desert-sunk p-4 rounded-sm">
+          <div className="col-span-6 sm:col-span-3 rounded-lg bg-desert-panel p-4">
             <div className="text-sm text-desert-muted">Consistency</div>
             {report.statistical_overview.consistency_rating.rating ? (
               <>
@@ -631,13 +633,13 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
               </div>
             )}
             {report.statistical_overview.consistency_rating.basis && (
-              <p className="text-xs text-desert-muted mt-2 leading-snug">
+              <p className="text-[13px] text-desert-muted mt-2 leading-snug">
                 {report.statistical_overview.consistency_rating.basis}
               </p>
             )}
           </div>
-          <div className="col-span-6 sm:col-span-3 bg-desert-sunk p-4 rounded-sm">
-            <div className="text-sm text-desert-muted">Form Trajectory</div>
+          <div className="col-span-6 sm:col-span-3 rounded-lg bg-desert-panel p-4">
+            <div className="text-sm text-desert-muted">Form trajectory</div>
             {report.statistical_overview.form_trajectory.trend ? (
               <>
                 <div className="text-lg font-semibold">
@@ -653,7 +655,7 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
               </div>
             )}
             {report.statistical_overview.form_trajectory.basis && (
-              <p className="text-xs text-desert-muted mt-2 leading-snug">
+              <p className="text-[13px] text-desert-muted mt-2 leading-snug">
                 {report.statistical_overview.form_trajectory.basis}
               </p>
             )}
@@ -665,8 +667,8 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
 
   const renderTacticalAnalysis = () => (
     <div className="space-y-6">
-      <div className="bg-desert-surface border border-desert-hair rounded-sm p-6">
-        <h3 className="text-xl font-semibold mb-6">Tactical Fit Analysis</h3>
+      <div className="panel">
+        <h2 className="m-0 mb-6 text-2xl">Tactical fit analysis</h2>
         
         <div className="grid-zones gap-6">
           {/* Formation carries no figure. A set-membership test printed with
@@ -681,19 +683,19 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
               const f = report.tactical_analysis.formation_compatibility;
               if (!f.fit) {
                 return (
-                  <div className="border border-dashed border-desert-faint p-6">
-                    <h4 className="label mb-2">Formation — not recorded</h4>
+                  <div className="absent">
+                    <h3 className="m-0 mb-2 text-base">Formation: not recorded</h3>
                     <p className="text-sm text-desert-muted">{f.note}</p>
                   </div>
                 );
               }
               return (
-                <div className="bg-desert-clay/10 p-6">
+                <div className="rounded-lg bg-desert-panel p-6">
                   <h4 className="label mb-3">Formation</h4>
                   <div className="font-display text-3xl leading-none">{f.fit}</div>
                   <p className="text-sm text-desert-muted mt-3 max-w-read">{f.note}</p>
                   {f.club_needs_position !== null && (
-                    <p className="text-xs text-desert-faint mt-2">
+                    <p className="text-[13px] text-desert-faint mt-2">
                       {/* is-curated, like every other declared value: this
                           is the club speaking, not a stand-in Kumu chose so
                           a calculation could run. It was the only use of
@@ -720,8 +722,8 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
               const s = report.tactical_analysis.style_compatibility;
               if (s.compatibility_score === null) {
                 return (
-                  <div className="border border-dashed border-desert-faint p-6">
-                    <h4 className="label mb-2">Style fit — not assessed</h4>
+                  <div className="absent">
+                    <h3 className="m-0 mb-2 text-base">Style fit: not assessed</h3>
                     <p className="text-sm text-desert-muted max-w-read">{s.basis}</p>
                   </div>
                 );
@@ -735,7 +737,7 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
               const share = s.demand_share;
               const partial = share !== null && share !== undefined && share < 1;
               return (
-                <div className="bg-desert-clay/10 p-6">
+                <div className="rounded-lg bg-desert-panel p-6">
                   <h4 className="label mb-3">
                     Style fit{partial ? ' — partial' : ''}
                   </h4>
@@ -782,13 +784,13 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
         </div>
 
         {report.tactical_analysis.style_compatibility.basis && (
-          <p className="mt-4 max-w-read text-xs text-desert-faint">
+          <p className="mt-4 max-w-read text-[13px] text-desert-faint">
             {report.tactical_analysis.style_compatibility.basis}
           </p>
         )}
 
         <div className="mt-6">
-          <h4 className="label mb-2">Player trait</h4>
+          <h3 className="m-0 mb-2 text-base">Player trait</h3>
           <div className="font-display text-xl">
             {report.tactical_analysis.style_compatibility.player_style ?? 'Not assessed'}
           </div>
@@ -800,7 +802,7 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
         </div>
 
         <div className="mt-6">
-          <h4 className="font-medium text-desert-muted mb-3">Tactical Notes</h4>
+          <h4 className="font-medium text-desert-muted mb-3">Tactical notes</h4>
           <ul className="space-y-2">
             {report.tactical_analysis.style_compatibility.notes.map((note, i) => (
               <li key={i} className="flex items-start gap-2 text-desert-muted">
@@ -818,8 +820,8 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
           </ul>
         </div>
 
-        <div className="mt-6 p-4 bg-desert-sunk rounded-sm">
-          <h4 className="font-medium text-desert-sand mb-2">Best Tactical Role</h4>
+        <div className="mt-6 rounded-lg bg-desert-panel p-4">
+          <h4 className="font-medium text-desert-sand mb-2">Best tactical role</h4>
           {/* A heading with nothing under it reads as a loading state. When
               the roles cannot be separated, the reason takes the slot. */}
           <p className="text-desert-muted max-w-read">
@@ -829,13 +831,13 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
           </p>
           
           <div className="mt-4">
-            <h5 className="text-sm font-medium text-desert-muted mb-2">Position Flexibility</h5>
+            <h5 className="text-sm font-medium text-desert-muted mb-2">Position flexibility</h5>
             <div className="flex flex-wrap gap-2">
-              <span className="px-3 py-1 bg-desert-clay text-[#1a0f06]  text-sm">
+              <span className="rounded-md bg-desert-sand px-3 py-1 text-sm font-semibold text-desert-ink">
                 {report.tactical_analysis.tactical_flexibility.primary_position}
               </span>
               {report.tactical_analysis.tactical_flexibility.alternative_positions.map((pos, i) => (
-                <span key={i} className="px-3 py-1 bg-desert-sunk text-desert-sand  text-sm">
+                <span key={i} className="rounded-md border border-desert-edge px-3 py-1 text-sm">
                   {pos}
                 </span>
               ))}
@@ -874,12 +876,12 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
           playerName={player?.name}
         />
 
-        <div className="bg-desert-surface border border-desert-hair rounded-sm p-6">
-          <h3 className="text-xl font-semibold mb-6">Physical & Athletic Profile</h3>
+        <div className="panel">
+          <h2 className="m-0 mb-6 text-2xl">Physical & athletic profile</h2>
           
           <div className="grid-zones gap-6">
             <div className="col-span-6 md:col-span-3">
-              <h4 className="label mb-4">Athletic Attributes</h4>
+              <h4 className="label mb-4">Athletic attributes</h4>
               {/* A GAP, NOT A ZERO. This chart used to draw three bars from
                   metrics the event feed does not carry, so a tracking-free
                   source produced a full athletic profile out of nothing. The
@@ -887,7 +889,7 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
                   provider sends distance, sprints and speed, the bars appear
                   with no change here. */}
               {athleticData.length === 0 ? (
-                <div className="border border-dashed border-desert-faint p-6">
+                <div className="absent">
                   <p className="text-sm text-desert-muted max-w-read">
                     {report.physical_profile.athletic_scores_basis ??
                       'No athletic profile: this source carries no tracking data.'}
@@ -897,16 +899,16 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
               ) : (
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={athleticData}>
-                  <CartesianGrid strokeDasharray="3 3" />
+                  <CartesianGrid stroke="#3A2D20" vertical={false} />
                   <XAxis dataKey="attribute" />
                   <YAxis domain={[0, 100]} />
-                  <Tooltip />
-                  <Bar dataKey="score" fill="#5a8ac0" radius={[8, 8, 0, 0]}>
+                  <Tooltip contentStyle={TIP} />
+                  <Bar dataKey="score" fill="#5E9BD8" radius={[8, 8, 0, 0]}>
                     {athleticData.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={
-                        entry.score >= 80 ? '#E58A52' :
-                        entry.score >= 60 ? '#5a8ac0' :
-                        '#B07A20'
+                        entry.score >= 80 ? '#D9743A' :
+                        entry.score >= 60 ? '#5E9BD8' :
+                        '#A08D75'
                       } />
                     ))}
                   </Bar>
@@ -916,14 +918,14 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
             </div>
 
             <div className="col-span-6 md:col-span-3">
-              <h4 className="label mb-4">Age & Development</h4>
+              <h4 className="label mb-4">Age & development</h4>
               {/* The report states on its own masthead that age is not carried
                   by this source. It then printed "26 · Physical prime · 2 peak
                   years remaining" from the constant that stands in for a
                   missing age — an age-dependent judgement on an age the same
                   page had just declared unknown. */}
               {report.physical_profile.physical_age_analysis.current_age === null ? (
-                <div className="border border-dashed border-desert-faint p-6">
+                <div className="absent">
                   <p className="text-sm text-desert-muted max-w-read">
                     {report.physical_profile.physical_age_analysis.basis ??
                       'Age is not carried by this source, so no career-stage judgement is made.'}
@@ -931,7 +933,7 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
                   <p className="label mt-3">Needs: date of birth</p>
                 </div>
               ) : (
-                <div className="bg-desert-sunk p-6">
+                <div className="rounded-lg bg-desert-panel p-6">
                   <div className="text-center">
                     <div className="figure">{report.physical_profile.physical_age_analysis.current_age}</div>
                     <div className="label mt-2">years old</div>
@@ -951,27 +953,27 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
                   an empty table: no age, no history, no workload, so nothing
                   added to the score and nothing is what it reported. */}
               {report.physical_profile.injury_risk_factors.risk_level === null ? (
-                <div className="mt-4 border border-dashed border-desert-faint p-4">
-                  <h5 className="label mb-2">Injury risk — not assessed</h5>
+                <div className="mt-4 absent">
+                  <h5 className="label mb-2">Injury risk: not assessed</h5>
                   <p className="text-sm text-desert-muted max-w-read">
                     {report.physical_profile.injury_risk_factors.basis ??
                       'This source carries no age, no injury history and no workload.'}
                   </p>
                 </div>
               ) : (
-                <div className="mt-4 bg-flag-wash p-4">
-                  <h5 className="label text-flag mb-2">Injury Risk Assessment</h5>
+                <div className="mt-4 rounded-lg bg-flag-wash p-4">
+                  <h5 className="label text-flag mb-2">Injury risk assessment</h5>
                   <div className="flex items-center justify-between">
-                    <span className="text-sm text-flag">Risk Level</span>
+                    <span className="text-sm text-flag">Risk level</span>
                     <span className="font-semibold text-flag">{report.physical_profile.injury_risk_factors.risk_level}</span>
                   </div>
                   {report.physical_profile.injury_risk_factors.basis && (
-                    <p className="text-xs text-flag mt-2">{report.physical_profile.injury_risk_factors.basis}</p>
+                    <p className="text-[13px] text-flag mt-2">{report.physical_profile.injury_risk_factors.basis}</p>
                   )}
                   {report.physical_profile.injury_risk_factors.mitigation_suggestions.length > 0 && (
                     <div className="mt-3">
-                      <p className="text-xs text-flag mb-1">Mitigation:</p>
-                      <ul className="text-xs text-flag space-y-1">
+                      <p className="text-[13px] text-flag mb-1">Mitigation:</p>
+                      <ul className="text-[13px] text-flag space-y-1">
                         {report.physical_profile.injury_risk_factors.mitigation_suggestions.map((suggestion, i) => (
                           <li key={i}>• {suggestion}</li>
                         ))}
@@ -995,8 +997,8 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
     // stand-in index of 50.
     if (!tasacion) {
       return (
-        <div className="border border-dashed border-desert-faint p-6 max-w-read">
-          <h4 className="label mb-2">Market analysis — not assessed</h4>
+        <div className="absent max-w-read">
+          <h3 className="m-0 mb-2 text-base">Market analysis: not assessed</h3>
           <p className="text-sm text-desert-muted">
             {report.market_analysis.basis
               ?? 'This player has no market value and no performance index to derive one from.'}
@@ -1018,27 +1020,27 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
 
     return (
       <div className="space-y-6">
-        <div className="bg-desert-surface border border-desert-hair rounded-sm p-6">
-          <h3 className="text-xl font-semibold mb-6">Market Value Analysis</h3>
+        <div className="panel">
+          <h2 className="m-0 mb-6 text-2xl">Market value analysis</h2>
           
           <div className="grid-zones gap-4 mb-6">
-            <div className="col-span-6 md:col-span-2 bg-desert-clay/10 p-4 rounded-sm text-center">
-              <div className="text-2xl font-bold text-desert-clay">{formatCurrency(report.market_analysis.current_market_value)}</div>
-              <div className="text-sm text-desert-muted mt-1">Current Value</div>
+            <div className="col-span-6 md:col-span-2 rounded-lg bg-desert-panel p-4 text-center">
+              <div className="figure">{formatCurrency(report.market_analysis.current_market_value)}</div>
+              <div className="text-sm text-desert-muted mt-1">Current value</div>
             </div>
-            <div className="col-span-6 md:col-span-2 bg-desert-clay/10 p-4 rounded-sm text-center">
-              <div className="text-2xl font-bold text-desert-clay">{tasacion.assessment}</div>
-              <div className="text-sm text-desert-muted mt-1">Value Assessment</div>
+            <div className="col-span-6 md:col-span-2 rounded-lg bg-desert-panel p-4 text-center">
+              <div className="figure">{tasacion.assessment}</div>
+              <div className="text-sm text-desert-muted mt-1">Value assessment</div>
               {/* The verdict compares a Kumu estimate against other Kumu
                   estimates — no observed fee is involved. Saying so is the
                   difference between an analytical construct and a claim about
                   the transfer market. */}
-              <div className="text-xs text-desert-faint mt-2 leading-snug">
+              <div className="text-[13px] text-desert-faint mt-2 leading-snug">
                 Kumu estimate vs Kumu-valued peers, not observed transfer fees
               </div>
             </div>
-            <div className="col-span-6 md:col-span-2 bg-desert-sunk p-4 rounded-sm text-center">
-              <div className="text-2xl font-bold text-desert-sand">
+            <div className="col-span-6 md:col-span-2 rounded-lg bg-desert-panel p-4 text-center">
+              <div className="figure">
                 {roi ? formatPercentage(roi.roi_percentage) : '\u2014'}
               </div>
               <div className="text-sm text-desert-muted mt-1">Projected ROI</div>
@@ -1047,12 +1049,12 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
 
           <div className="grid-zones gap-6">
             <div className="col-span-6 lg:col-span-3">
-              <h4 className="font-medium text-desert-muted mb-4">Value Projections</h4>
+              <h4 className="font-medium text-desert-muted mb-4">Value projections</h4>
               {!proyeccion ? (
                 /* The dashed panel this report uses for a figure its source
                    cannot support, rather than a chart of a career Kumu
                    invented. Every band in the projection is an age band. */
-                <div className="border border-dashed border-desert-faint p-6">
+                <div className="absent">
                   <p className="text-sm text-desert-muted max-w-read">
                     {report.market_analysis.basis ??
                       'Not projected: this source carries no age for this player.'}
@@ -1061,20 +1063,20 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
               ) : (
               <ResponsiveContainer width="100%" height={250}>
                 <LineChart data={projectionData}>
-                <CartesianGrid strokeDasharray="3 3" />
+                <CartesianGrid stroke="#3A2D20" vertical={false} />
                  <XAxis dataKey="year" />
                  <YAxis />
-                 <Tooltip formatter={(value) => `€${Number(value).toFixed(1)}M`} />
-                 <Line type="monotone" dataKey="value" stroke="#E58A52" strokeWidth={3} dot={{ fill: '#E58A52', r: 6 }} />
+                 <Tooltip contentStyle={TIP} formatter={(value) => `€${Number(value).toFixed(1)}M`} />
+                 <Line type="monotone" dataKey="value" stroke="#D9743A" strokeWidth={3} dot={{ fill: '#D9743A', r: 6 }} />
                </LineChart>
              </ResponsiveContainer>
              )}
            </div>
 
            <div className="col-span-6 lg:col-span-3">
-             <h4 className="font-medium text-desert-muted mb-4">Financial Assessment</h4>
+             <h4 className="font-medium text-desert-muted mb-4">Financial assessment</h4>
              <div className="space-y-3">
-               <div className="p-3 bg-desert-sunk">
+               <div className="rounded-lg bg-desert-panel p-3">
                  <div className="flex justify-between items-center gap-4">
                    <span className="text-desert-muted">vs valued peers</span>
                    <span className="font-medium tabular">
@@ -1086,17 +1088,17 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
                      labelled "vs Comparable Transfers" two panels below a
                      caveat saying no observed fee enters any calculation. */}
                  {tasacion.basis && (
-                   <p className="mt-2 text-xs text-desert-faint">
+                   <p className="mt-2 text-[13px] text-desert-faint">
                      {tasacion.basis}
                    </p>
                  )}
                </div>
-               <div className="flex justify-between items-center p-3 bg-desert-sunk rounded">
-                 <span className="text-desert-muted">Breakeven Period</span>
+               <div className="flex justify-between items-center rounded-lg bg-desert-panel p-3">
+                 <span className="text-desert-muted">Breakeven period</span>
                  <span className="font-medium">{roi ? roi.breakeven_period : '\u2014'}</span>
                </div>
-               <div className="flex justify-between items-center p-3 bg-desert-sunk rounded">
-                 <span className="text-desert-muted">Risk-Adjusted ROI</span>
+               <div className="flex justify-between items-center rounded-lg bg-desert-panel p-3">
+                 <span className="text-desert-muted">Risk-adjusted ROI</span>
                  <span className="font-medium">
                    {roi ? formatPercentage(roi.risk_adjusted_roi) : '\u2014'}
                  </span>
@@ -1104,7 +1106,7 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
              </div>
              
              {tasacion.recommendation && (
-               <div className="mt-4 p-4 bg-flag-wash rounded-sm">
+               <div className="mt-4 p-4 bg-flag-wash rounded-xl">
                  <p className="text-sm text-flag">
                    <span className="font-medium">Recommendation:</span>{' '}
                    {tasacion.recommendation}
@@ -1120,33 +1122,33 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
 
  const renderComparison = () => (
    <div className="space-y-6">
-     <div className="bg-desert-surface border border-desert-hair rounded-sm p-6">
-       <h3 className="text-xl font-semibold mb-6">Comparative Analysis</h3>
+     <div className="panel">
+       <h2 className="m-0 mb-6 text-2xl">Comparative analysis</h2>
        
        <div className="grid-zones gap-6">
-         <div className="col-span-6 md:col-span-3 bg-desert-clay/10 p-6 rounded-sm">
-           <h4 className="font-medium text-desert-sand mb-4">Squad Comparison</h4>
+         <div className="col-span-6 md:col-span-3 rounded-lg bg-desert-panel p-6">
+           <h4 className="font-medium text-desert-sand mb-4">Squad comparison</h4>
            <div className="text-center mb-4">
-             <div className="text-3xl font-bold text-desert-clay">{isNum(report.comparison_analysis.squad_comparison.performance_improvement_pct)
+             <div className="figure">{isNum(report.comparison_analysis.squad_comparison.performance_improvement_pct)
                ? signedPct(report.comparison_analysis.squad_comparison.performance_improvement_pct)
                : (report.comparison_analysis.squad_comparison.performance_improvement ?? 'n/a')}</div>
-             <div className="text-sm text-desert-muted mt-1">Performance Improvement</div>
+             <div className="text-sm text-desert-muted mt-1">Performance improvement</div>
            </div>
-           <div className="bg-desert-surface p-3 rounded text-center">
-             <span className="text-desert-clay font-medium">{report.comparison_analysis.squad_comparison.immediate_impact ?? 'n/a'}</span>
+           <div className="border-t border-desert-hair pt-3 text-center">
+             <span className="font-semibold">{report.comparison_analysis.squad_comparison.immediate_impact ?? 'n/a'}</span>
            </div>
           {/* Which group the percentage is measured against: the club's own
               squad when it has one, otherwise database peers. Without this the
               number is ambiguous. */}
           {report.comparison_analysis.squad_comparison.basis && (
-            <p className="text-xs text-desert-faint mt-3 text-center italic">
+            <p className="text-[13px] text-desert-faint mt-3 text-center">
               {report.comparison_analysis.squad_comparison.basis}
             </p>
           )}
           {(report.comparison_analysis.squad_comparison.current_options || []).length > 0 && (
             <div className="mt-3 space-y-1">
               {(report.comparison_analysis.squad_comparison.current_options || []).map((peer) => (
-                <div key={peer.name} className="flex justify-between text-xs text-desert-muted">
+                <div key={peer.name} className="flex justify-between text-[13px] text-desert-muted">
                   <span>{peer.name}</span>
                   <span className="font-medium">{isNum(peer.performance_index) ? peer.performance_index : 'n/a'}</span>
                 </div>
@@ -1159,14 +1161,14 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
              with no league filter in it — the third place the same claim
              was made. The honest sentence was already underneath:
              "Ranks ~4 of 8 STs in database". */}
-         <div className="col-span-6 md:col-span-3 bg-desert-clay/10 p-6 rounded-sm">
+         <div className="col-span-6 md:col-span-3 rounded-lg bg-desert-panel p-6">
            <h4 className="font-medium text-desert-sand mb-4">Standing among peers</h4>
            <div className="text-center mb-4">
              {/* `!== null` let undefined through to ordinal(), which printed
                  "NaNth". */}
              {isNum(report.comparison_analysis.league_comparison.league_percentile) ? (
                <>
-                 <div className="text-3xl font-bold text-desert-clay">
+                 <div className="figure">
                    {ordinal(report.comparison_analysis.league_comparison.league_percentile)}
                  </div>
                  <div className="text-sm text-desert-muted mt-1">
@@ -1177,21 +1179,21 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
                <div className="text-3xl font-bold text-desert-muted">n/a</div>
              )}
            </div>
-           <div className="bg-desert-surface p-3 rounded text-center">
-             <span className="text-desert-clay font-medium">{report.comparison_analysis.league_comparison.statistical_rank ?? 'n/a'}</span>
+           <div className="border-t border-desert-hair pt-3 text-center">
+             <span className="font-semibold">{report.comparison_analysis.league_comparison.statistical_rank ?? 'n/a'}</span>
            </div>
            {report.comparison_analysis.league_comparison.basis && (
-             <p className="text-xs text-desert-faint mt-3 text-center italic">
+             <p className="text-[13px] text-desert-faint mt-3 text-center">
                {report.comparison_analysis.league_comparison.basis}
              </p>
            )}
          </div>
        </div>
 
-       <div className="mt-6 p-4 bg-desert-sunk rounded-sm">
+       <div className="mt-6 rounded-lg bg-desert-panel p-4">
          <div className="flex items-center gap-2 mb-2">
            <Target className="w-5 h-5 text-desert-muted" />
-           <h4 className="font-medium text-desert-muted">Overall Assessment</h4>
+           <h4 className="font-medium text-desert-muted">Overall assessment</h4>
          </div>
          <p className="text-desert-muted">{report.comparison_analysis.upgrade_assessment}</p>
        </div>
@@ -1212,8 +1214,8 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
 
    return (
      <div className="space-y-6">
-       <div className="bg-desert-surface border border-desert-hair rounded-sm p-6">
-         <h3 className="text-xl font-semibold mb-6">Risk Assessment</h3>
+       <div className="panel">
+         <h2 className="m-0 mb-6 text-2xl">Risk assessment</h2>
          
          <div className="mb-6">
            <RiskMeter
@@ -1223,7 +1225,7 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
            />
          </div>
 
-         <p className="text-xs text-desert-muted mb-4 max-w-read leading-snug">
+         <p className="text-[13px] text-desert-muted mb-4 max-w-read leading-snug">
            Risk scores are weighted flags on a 0&ndash;100 scale, not
            probabilities. Kumü holds no observed transfers and no injury
            outcomes to calibrate one against, so a score orders these five
@@ -1246,14 +1248,14 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
                 carries the dashed outline the tactical panels already use
                 for the same thing, and no colour at all. */
              const tone = !risk.level
-               ? { box: 'border border-dashed border-desert-faint', band: 'text-desert-muted', score: 'text-desert-faint' }
+               ? { box: 'border border-dashed border-desert-edge', band: 'text-desert-muted', score: 'text-desert-faint' }
                : risk.level === 'Low'
-               ? { box: 'bg-desert-clay/10', band: 'text-desert-clay', score: 'text-desert-clay' }
+               ? { box: 'bg-desert-panel', band: 'text-desert-sand', score: 'text-desert-muted' }
                : risk.level === 'Moderate'
                ? { box: 'bg-flag-wash', band: 'text-flag', score: 'text-flag' }
-               : { box: 'bg-[#e5655a]-wash', band: 'text-[#e5655a]', score: 'text-[#e5655a]' };
+               : { box: 'bg-loss-wash', band: 'text-loss', score: 'text-loss' };
              return (
-               <div key={i} className={`col-span-3 md:col-span-2 p-4 rounded-sm ${tone.box}`}>
+               <div key={i} className={`col-span-3 md:col-span-2 p-4 rounded-lg ${tone.box}`}>
                  <div className="text-sm font-medium capitalize text-desert-muted">{risk.type}</div>
                  {/* The band leads and the score follows it, rather than a
                      per-cent figure leading and the band explaining it. */}
@@ -1261,12 +1263,12 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
                    {risk.level ? `${risk.level} risk` : 'Not assessed'}
                  </div>
                  {typeof risk.score === 'number' && (
-                   <div className={`text-xs mt-1 tabular ${tone.score}`}>
+                   <div className={`text-[13px] mt-1 tabular ${tone.score}`}>
                      score {Math.round(risk.score)} of 100
                    </div>
                  )}
                  {risk.basis && (
-                   <p className="text-xs text-desert-muted mt-2 leading-snug">
+                   <p className="text-[13px] text-desert-muted mt-2 leading-snug">
                      {risk.basis}
                    </p>
                  )}
@@ -1276,11 +1278,11 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
          </div>
 
          {report.risk_assessment.mitigation_plan.length > 0 && (
-           <div className="bg-desert-clay/10 p-4 rounded-sm">
-             <h4 className="font-medium text-desert-sand mb-3">Risk Mitigation Plan</h4>
+           <div className="rounded-lg bg-desert-panel p-4">
+             <h4 className="font-medium text-desert-sand mb-3">Risk mitigation plan</h4>
              <ul className="space-y-2">
                {report.risk_assessment.mitigation_plan.map((action, i) => (
-                 <li key={i} className="flex items-start gap-2 text-desert-clay">
+                 <li key={i} className="flex items-start gap-2 text-desert-sand">
                    <Shield className="w-4 h-4 mt-0.5 flex-shrink-0" />
                    <span className="text-sm">{action}</span>
                  </li>
@@ -1295,8 +1297,8 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
 
  const renderNegotiationStrategy = () => (
    <div className="space-y-6">
-     <div className="bg-desert-surface border border-desert-hair rounded-sm p-6">
-       <h3 className="text-xl font-semibold mb-6">Negotiation Strategy</h3>
+     <div className="panel">
+       <h2 className="m-0 mb-6 text-2xl">Negotiation strategy</h2>
        
        {/* Three prices that mean three things. There used to be a separate
            "Maximum Offer" and "Walk-away Price" seven million apart, which is
@@ -1311,16 +1313,16 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
            so they go first, and the absence below explains what is missing
            to calibrate them rather than appearing to deny them. */}
        <div className="grid-zones gap-4 mb-3">
-         <div className="col-span-6 md:col-span-2 bg-desert-sunk p-4 text-center">
+         <div className="col-span-6 md:col-span-2 rounded-lg bg-desert-panel p-4 text-center">
            <div className="label">Opening offer</div>
            <div className="figure mt-2">{formatCurrency(report.negotiation_strategy.offer_strategy.opening_offer)}</div>
          </div>
-         <div className="col-span-6 md:col-span-2 bg-desert-sunk p-4 text-center">
+         <div className="col-span-6 md:col-span-2 rounded-lg bg-desert-panel p-4 text-center">
            <div className="label">Target</div>
            <div className="figure mt-2">{formatCurrency(report.negotiation_strategy.offer_strategy.target_offer)}</div>
          </div>
-         <div className="col-span-6 md:col-span-2 bg-flag-wash p-4 text-center">
-           <div className="label text-flag">Maximum — and walk-away</div>
+         <div className="col-span-6 md:col-span-2 rounded-lg bg-flag-wash p-4 text-center">
+           <div className="label text-flag">Maximum, then walk away</div>
            <div className="figure mt-2 text-flag">{formatCurrency(report.negotiation_strategy.offer_strategy.maximum_offer)}</div>
          </div>
        </div>
@@ -1335,15 +1337,15 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
            read "Weak", because the scale only went up from a base of 50 and
            every input it reads is absent. A constant is not a position. */}
        {report.negotiation_strategy.negotiation_position.strength === null ? (
-         <div className="mb-6 border border-dashed border-desert-faint p-4">
-           <h4 className="label mb-2">What would sharpen these figures</h4>
+         <div className="mb-6 absent">
+           <h3 className="m-0 mb-2 text-base">What would sharpen these figures</h3>
            <p className="max-w-read text-sm text-desert-muted">
              {report.negotiation_strategy.negotiation_position.basis ??
                'This source carries none of the facts that decide who holds the cards.'}
            </p>
          </div>
        ) : (
-         <div className="mb-6 bg-desert-sunk p-4">
+         <div className="mb-6 rounded-lg bg-desert-panel p-4">
            <div className="flex items-center justify-between gap-4 mb-1">
              <span className="label">Negotiation position</span>
              <span className="font-display text-xl font-bold">
@@ -1354,7 +1356,7 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
              {report.negotiation_strategy.negotiation_position.score}/100
            </div>
            {report.negotiation_strategy.negotiation_position.basis && (
-             <p className="mt-2 text-xs text-desert-faint">
+             <p className="mt-2 text-[13px] text-desert-faint">
                {report.negotiation_strategy.negotiation_position.basis}
              </p>
            )}
@@ -1368,34 +1370,34 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
              <div className="flex items-center gap-3">
                <Calendar className="w-5 h-5 text-desert-faint" />
                <div className="flex-1">
-                 <div className="text-sm font-medium">Initial Contact</div>
+                 <div className="text-sm font-medium">Initial contact</div>
                  <div className="text-sm text-desert-muted">{report.negotiation_strategy.timeline.initial_contact}</div>
                </div>
              </div>
              <div className="flex items-center gap-3">
                <Calendar className="w-5 h-5 text-desert-faint" />
                <div className="flex-1">
-                 <div className="text-sm font-medium">First Offer</div>
+                 <div className="text-sm font-medium">First offer</div>
                  <div className="text-sm text-desert-muted">{report.negotiation_strategy.timeline.first_offer}</div>
                </div>
              </div>
              <div className="flex items-center gap-3">
                <Calendar className="w-5 h-5 text-desert-faint" />
                <div className="flex-1">
-                 <div className="text-sm font-medium">Negotiation Window</div>
+                 <div className="text-sm font-medium">Negotiation window</div>
                  <div className="text-sm text-desert-muted">{report.negotiation_strategy.timeline.negotiation_window}</div>
                </div>
              </div>
            </div>
            {report.negotiation_strategy.timeline.basis && (
-             <p className="mt-3 max-w-read text-xs text-desert-faint">
+             <p className="mt-3 max-w-read text-[13px] text-desert-faint">
                {report.negotiation_strategy.timeline.basis}
              </p>
            )}
          </div>
          
          <div className="col-span-6 md:col-span-3">
-           <h4 className="font-medium text-desert-muted mb-3">Key Tactics</h4>
+           <h4 className="font-medium text-desert-muted mb-3">Key tactics</h4>
            <ul className="space-y-2">
              {report.negotiation_strategy.tactics.map((tactic, i) => (
                <li key={i} className="flex items-start gap-2">
@@ -1409,7 +1411,7 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
 
        <div className="mt-6 grid-zones gap-4">
          {report.negotiation_strategy.negotiation_position.factors.map((factor, i) => (
-           <div key={i} className="col-span-6 md:col-span-3 flex items-center gap-2 p-3 bg-desert-sunk rounded">
+           <div key={i} className="col-span-6 md:col-span-3 flex items-center gap-2 rounded-lg bg-desert-panel p-3">
              <Check className="w-5 h-5 text-desert-clay flex-shrink-0" />
              <span className="text-sm text-desert-muted">{factor}</span>
            </div>
@@ -1434,16 +1436,15 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
  };
 
  return (
-   <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+   <div className="page">
      {/* Masthead. A sporting director opens this to answer one question —
         does this player fit, and can I defend saying so — so the name, the
         destination and the verdict come first, and the reading rules sit
         beside them rather than in a footnote nobody gets to. */}
     <header className="mb-10">
-      <div className="flex flex-wrap items-start justify-between gap-6 pb-6 border-b-[3px] border-desert-hair">
+      <div className="flex flex-wrap items-start justify-between gap-6 pb-6 border-b border-desert-hair">
         <div className="min-w-0">
-          <div className="label text-desert-clay mb-3">Scouting report</div>
-          <h1 className="font-display text-4xl md:text-5xl leading-none m-0">
+          <h1 className="page-title">
             {report.report_metadata.player_name}
           </h1>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-desert-muted">
@@ -1453,8 +1454,7 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
                 value={String(report.report_metadata.team_id ?? '')}
                 onChange={(e) => regenerateForTeam(e.target.value)}
                 disabled={switchingTeam}
-                className="border border-desert-hair rounded-sm px-2 py-1 text-sm bg-desert-surface
-                           text-desert-sand disabled:opacity-60"
+                className="h-10 px-2.5 text-sm disabled:opacity-60"
                 title="Run this report against another club"
               >
                 {clubs.map((c: any) => (
@@ -1475,16 +1475,16 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
           </p>
         </div>
 
-        <div className="flex items-start gap-10 shrink-0">
+        <div className="flex flex-wrap items-start gap-x-10 gap-y-5">
           <div>
             <div className="figure">
               {report.executive_summary?.match_score != null
                 ? `${Number(report.executive_summary.match_score).toFixed(1)}%`
                 : '—'}
             </div>
-            <div className="text-xs text-desert-faint mt-1">Match compatibility</div>
+            <div className="text-[13px] text-desert-faint mt-1">Match compatibility</div>
             {report.executive_summary?.recommendation ? (
-              <div className="text-xs text-desert-clay font-medium mt-0.5">
+              <div className="text-[13px] font-semibold mt-0.5">
                 {report.executive_summary.recommendation.toLowerCase()}
               </div>
             ) : (
@@ -1493,7 +1493,7 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
                  the reader cannot tell "nobody scored this" from "the score
                  is being computed". */
               report.executive_summary?.basis && (
-                <div className="text-xs text-desert-faint mt-0.5 max-w-read">
+                <div className="text-[13px] text-desert-faint mt-0.5 max-w-read">
                   {report.executive_summary.basis}
                 </div>
               )
@@ -1509,7 +1509,7 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
                 against every same-position player Kumü holds, with no league
                 filter, and calling it a league figure is what let the
                 executive sentence name the assessing club's competition. */}
-            <div className="text-xs text-desert-faint mt-1">
+            <div className="text-[13px] text-desert-faint mt-1">
               Positional percentile
             </div>
           </div>
@@ -1527,7 +1527,7 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
 
       {/* The legend for the marks used throughout. Stated once, here, so the
           figures below can carry their origin without repeating a caveat. */}
-      <div className="mt-5 flex flex-wrap gap-x-8 gap-y-2 text-xs text-desert-muted">
+      <div className="mt-5 flex flex-wrap gap-x-8 gap-y-2 text-[13px] text-desert-muted">
         <span><span className="is-measured font-medium">Measured</span> from match events</span>
         <span><span className="is-estimated font-medium">Estimated</span> by Kumü where the source carries nothing</span>
         <span><span className="is-curated font-medium">Decided</span> in advance and replaced as data arrives</span>
@@ -1624,16 +1624,16 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match }) => {
          {/* A document's contents, not a toolbar. Nine labelled sections do
              not need nine icons competing with the report beside them; a rule
              marking the current one is enough to say where the reader is. */}
-         <nav className="sticky top-24 border-l border-desert-hair">
+         <nav aria-label="Report sections" className="flex gap-1 overflow-x-auto pb-1 lg:sticky lg:top-24 lg:flex-col lg:overflow-visible">
            {sections.map((section) => (
              <button
                key={section.id}
                onClick={() => setActiveSection(section.id)}
                aria-current={activeSection === section.id ? 'true' : undefined}
-               className={`w-full text-left pl-4 py-2.5 -ml-px border-l-2 transition-colors ${
+               className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-md px-3 text-left transition-colors lg:whitespace-normal ${
                  activeSection === section.id
-                   ? 'border-desert-hair text-desert-sand font-medium'
-                   : 'border-transparent text-desert-faint hover:text-desert-muted'
+                   ? 'bg-desert-panel font-semibold text-desert-sand'
+                   : 'text-desert-muted hover:text-desert-sand'
                }`}
              >
                <span className="text-sm">{section.name}</span>

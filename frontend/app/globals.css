@@ -1,12 +1,33 @@
-@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..700&family=Archivo:wght@400;500;600&family=Archivo+Narrow:wght@500;600&display=swap');
+/* Archivo ships with the app instead of being fetched from Google: no request
+   to a third party on every visit, and no swap from a fallback face. */
+@font-face {
+  font-family: 'Archivo';
+  src: url('./fonts/Archivo-latin.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+  unicode-range: U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+1D5-1D8, U+1DB-1DC, U+1FA-1FB, U+22A-22D, U+2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-30A, U+323, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2009, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF;
+}
+@font-face {
+  font-family: 'Archivo';
+  src: url('./fonts/Archivo-latin-ext.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+  unicode-range: U+D, U+20, U+A0, U+100-130, U+132-151, U+154-17F, U+18F, U+192, U+19D, U+1A0-1A1, U+1AF-1B0, U+1C4-1DC, U+1E6-1E7, U+1EA-1EB, U+1FA-21B, U+22A-22D, U+230-233, U+237, U+259, U+272, U+2B9-2BA, U+2BC, U+2C7, U+2C9, U+2DD, U+300-301, U+303-304, U+306-309, U+30B-30C, U+30F, U+311, U+31B, U+323, U+326-328, U+1E24-1E25, U+1E62-1E63, U+1E6C-1E6D, U+1E80-1E85, U+1E9E, U+1EF2-1EF9, U+2020, U+20A1, U+20A3-20A4, U+20A6-20A7, U+20A9, U+20AB, U+20AD, U+20B1-20B2, U+20B5, U+20B9-20BA, U+20BC-20BD, U+2113;
+}
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
+  html { color-scheme: dark; }
+
   body {
     @apply bg-desert-bg text-desert-sand font-sans antialiased;
+    font-size: 15px;
+    line-height: 1.5;
   }
 
   /* Tabular figures everywhere a number can change: a column of values that
@@ -17,13 +38,25 @@
 
   h1, h2, h3 {
     @apply font-display text-desert-sand;
-    font-weight: 700;
-    letter-spacing: -0.03em;
+    font-stretch: 112%;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
   }
 
   :focus-visible {
     @apply outline-none ring-2 ring-desert-clay ring-offset-2 ring-offset-desert-bg;
   }
+
+  /* Native controls. The border is the one place that needs 3:1 against the
+     ground, because it is all that says "you can type here". */
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select,
+  textarea {
+    @apply bg-desert-sunk text-desert-sand border border-desert-edge rounded-md;
+  }
+  ::placeholder { @apply text-desert-faint; opacity: 1; }
+  ::selection { background: #F08C4A; color: #1E1006; }
 }
 
 @layer components {
@@ -43,15 +76,15 @@
     text-decoration: underline;
     text-decoration-style: dotted;
     text-decoration-color: theme('colors.flag.mark');
-    text-underline-offset: 0.25em;
-    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+    text-decoration-thickness: 1.5px;
   }
 
   .is-curated {
     text-decoration: underline;
-    text-decoration-color: theme('colors.rule.strong');
-    text-underline-offset: 0.25em;
-    text-decoration-thickness: 1px;
+    text-decoration-color: theme('colors.desert.edge');
+    text-underline-offset: 0.22em;
+    text-decoration-thickness: 1.5px;
   }
 
   /* THE TWO RETÍCULAS, and the rule for choosing between them.
@@ -74,86 +107,103 @@
     @apply grid grid-cols-doc gap-6;
   }
 
-  /* Condensed caps. Every label, axis and column head in the product. */
+  .page {
+    @apply mx-auto w-full max-w-page px-4 pb-20 pt-8 sm:px-6 lg:px-10;
+  }
+
+  /* Wide for what is read first, narrow for what is scanned in a column. */
+  .font-display { font-stretch: 112%; }
+  .font-label { font-stretch: 92%; }
+
   .label {
-    @apply font-label text-label font-semibold uppercase text-desert-muted;
+    @apply font-label text-label font-medium text-desert-muted;
+    font-stretch: 92%;
   }
 
-  .figure {
-    @apply font-display text-data-md text-desert-sand tabular;
-    font-weight: 700;
+  .figure, .figure-lg, .figure-hero {
+    @apply font-display text-desert-sand tabular;
+    font-weight: 600;
+  }
+  .figure { @apply text-data-md; }
+  .figure-lg { @apply text-data-lg; }
+  .figure-hero { @apply text-data-xl; }
+
+  .page-title {
+    @apply m-0 text-[2rem] leading-[1.08] md:text-[2.5rem];
+    font-stretch: 118%;
+  }
+  .page-lede { @apply mt-3 max-w-read text-[1.0625rem] leading-relaxed text-desert-muted; }
+
+  .section { @apply mt-12 border-t border-desert-hair pt-8; }
+  .masthead { @apply border-b border-desert-hair pb-7; }
+
+  .panel, .card {
+    @apply rounded-xl bg-desert-surface p-5 md:p-6;
   }
 
-  .figure-lg {
-    @apply font-display text-data-lg text-desert-sand tabular;
-    font-weight: 700;
-  }
+  /* A figure the source cannot support: outlined, never filled, never tinted. */
+  .absent { @apply rounded-xl border border-dashed border-desert-edge p-5 md:p-6; }
 
-  .figure-hero {
-    @apply font-display text-data-xl text-desert-sand tabular;
-    font-weight: 700;
-  }
+  .pitch { @apply rounded-lg bg-pitch; }
 
-  /* A document section, not a card: rules separate, they do not enclose. */
-  .section {
-    @apply border-t border-desert-hair pt-8 mt-10;
-  }
-
-  /* A masthead rule is heavier than a section rule: the eye needs to know
-     where the page starts without reading anything. */
-  .masthead {
-    @apply border-b-[3px] border-desert-hair pb-5;
-  }
-
-  .panel {
-    @apply bg-desert-surface border border-desert-hair p-6;
-  }
-
-  /* The pitch ground. Only ever under a spatial figure, never behind text. */
-  .pitch {
-    @apply bg-grass border-2 border-desert-hair;
-  }
-
-  /* PERCENTILE BARS. Track then fill, one row per series, stacked so the two
-     players read as a pair rather than as two separate charts. */
-  .bar-track {
-    @apply h-2.5 bg-desert-sunk;
-  }
-
-  .bar-a { @apply h-2.5 bg-desert-clay; }
-  .bar-b { @apply h-2.5 bg-[#5a8ac0]; }
+  .bar-track { @apply h-2 rounded-r-[4px] bg-desert-panel; }
+  .bar-a { @apply h-2 rounded-r-[4px] bg-desert-claydeep; }
+  .bar-b { @apply h-2 rounded-r-[4px] bg-oasis; }
 
   .btn-primary {
-    @apply px-5 py-3 bg-desert-clay text-[#1a0f06] font-semibold
-           hover:bg-[#C25A3A] transition-colors;
+    @apply inline-flex items-center justify-center gap-2 rounded-md bg-desert-clay px-4
+           font-semibold text-desert-ink transition-colors hover:bg-[#FFA468]
+           disabled:cursor-not-allowed disabled:opacity-45;
     min-height: 44px;
   }
 
   .btn-quiet {
-    @apply px-5 py-3 border-2 border-desert-hair text-desert-sand font-semibold
-           hover:bg-desert-sunk transition-colors;
+    @apply inline-flex items-center justify-center gap-2 rounded-md border border-desert-edge px-4
+           font-semibold text-desert-sand transition-colors hover:bg-desert-panel
+           disabled:cursor-not-allowed disabled:opacity-45;
     min-height: 44px;
   }
 
-  /* Kept so existing markup keeps working while components are migrated. */
-  .card {
-    @apply bg-desert-surface border border-desert-hair p-6;
+  /* One of several mutually exclusive views, or an on/off filter. */
+  .seg { @apply inline-flex flex-wrap gap-1 rounded-lg bg-desert-sunk p-1; }
+  .seg-item {
+    @apply rounded-md px-3 text-sm font-medium text-desert-muted transition-colors hover:text-desert-sand;
+    min-height: 36px;
+  }
+  .seg-item[aria-pressed='true'], .seg-item[aria-selected='true'] {
+    @apply bg-desert-panel text-desert-sand;
+  }
+
+  .field { @apply w-full px-3 text-[0.9375rem]; min-height: 44px; }
+
+  .link {
+    @apply font-medium text-desert-clay underline decoration-transparent underline-offset-4
+           transition-colors hover:decoration-current;
+  }
+
+  .data-table { @apply w-full text-[0.9375rem]; }
+  .data-table th {
+    @apply whitespace-nowrap border-b border-desert-hair px-3 pb-2.5 pt-1 text-label font-medium text-desert-faint;
+  }
+  .data-table td { @apply border-b border-desert-hair px-3 py-2.5; }
+  .data-table tbody tr:last-child td { @apply border-b-0; }
+  .data-table tbody tr { @apply transition-colors hover:bg-desert-panel/60; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }
 
-/* Press ticker fade (sidebar) */
-@keyframes pressfade { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
-.press-fade { animation: pressfade .5s ease; }
-@media (prefers-reduced-motion: reduce) { .press-fade { animation: none; } }
+/* The one moment of motion on the pitch: links drawn out from the player just
+   chosen, so the eye follows them to the comparables. */
+.field-link { stroke-dasharray: 1; animation: field-link 0.5s ease-out backwards; }
+@keyframes field-link { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
-/* desert form controls — native inputs/selects were rendering white on dark */
-@layer base {
-  input:not([type='checkbox']):not([type='radio']):not([type='range']),
-  select,
-  textarea {
-    @apply bg-desert-sunk text-desert-sand;
-    border-color: theme('colors.desert.hair');
-    color-scheme: dark;
-  }
-  ::placeholder { @apply text-desert-faint; opacity: 1; }
-}
+.press-dialog::backdrop { background: rgb(10 7 4 / 0.7); }
+.press-dialog[open] { animation: press-in 0.22s ease-out; }
+@keyframes press-in { from { transform: translateX(32px); opacity: 0; } to { transform: none; opacity: 1; } }
+.press-fade { animation: press-fade 0.4s ease; }
+@keyframes press-fade { from { opacity: 0; } to { opacity: 1; } }

@@ -120,11 +120,10 @@ const Squads: React.FC = () => {
     !isNational && (stats?.total_market_value || 0) > (stats?.budget_remaining || 0)
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div className="page">
       <div className="masthead">
-        <div className="label text-desert-clay mb-3">Squads · who the club already has</div>
-        <h1 className="font-display text-4xl md:text-5xl leading-none m-0">Squads</h1>
-        <p className="mt-4 max-w-read text-lg text-desert-muted">
+        <h1 className="page-title">Squads</h1>
+        <p className="page-lede">
           Build a club squad to see whether a signing actually improves it.
           <span className="text-desert-faint">
             {' '}National squads come from the source data and are read-only.
@@ -142,13 +141,11 @@ const Squads: React.FC = () => {
               id="team"
               value={teamId ?? ''}
               onChange={(e) => setTeamId(Number(e.target.value))}
-              className="bg-desert-surface border border-desert-faint px-3.5 py-3 text-sm w-full sm:w-96
-                         focus:border-desert-hair"
-              style={{ minHeight: 44 }}
+              className="field sm:!w-96"
             >
               <optgroup label="Clubs">
                 {clubs.map((t) => (
-                  <option key={t.id} value={t.id}>{t.name} — {t.league}</option>
+                  <option key={t.id} value={t.id}>{t.name}, {t.league}</option>
                 ))}
               </optgroup>
               <optgroup label="National teams (read-only)">
@@ -161,11 +158,11 @@ const Squads: React.FC = () => {
 
           {stats && (
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 mt-8">
-              <div className="border-t-2 border-desert-hair pt-3">
+              <div>
                 <div className="figure">{stats.squad_size ?? 0}</div>
                 <div className="label mt-2">Squad size</div>
               </div>
-              <div className="border-t-2 border-desert-hair pt-3">
+              <div>
                 {/* An empty squad is worth exactly nothing, and nothing about
                     that was estimated. A mark that is always on says nothing. */}
                 <div className={`figure ${stats.squad_size ? 'is-estimated' : ''}`}>
@@ -173,21 +170,21 @@ const Squads: React.FC = () => {
                 </div>
                 <div className="label mt-2">Squad value</div>
               </div>
-              <div className="border-t-2 border-desert-hair pt-3">
+              <div>
                 {/* National sides carry no transfer budget, so the overrun
                     warning does not apply to them — it fired for every one of
                     them because their budget is zero by construction. */}
-                <div className={`figure ${overBudget ? 'text-[#e5655a]' : ''}`}>
+                <div className={`figure ${overBudget ? 'text-loss' : ''}`}>
                   {isNational ? '—' : money(stats.budget_remaining)}
                 </div>
                 <div className="label mt-2">
                   {isNational ? 'No transfer budget' : 'Budget'}
                 </div>
                 {overBudget && (
-                  <div className="text-xs text-[#e5655a] mt-1">Squad exceeds budget</div>
+                  <div className="text-xs text-loss mt-1">Squad exceeds budget</div>
                 )}
               </div>
-              <div className="border-t-2 border-desert-hair pt-3">
+              <div>
                 <div className="figure">
                   {Object.keys(stats.position_distribution || {}).length}
                 </div>
@@ -198,7 +195,7 @@ const Squads: React.FC = () => {
 
           <div className="section grid grid-cols-1 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-10">
             <div>
-              <h2 className="font-display text-2xl m-0 pb-3 border-b border-desert-hair">
+              <h2 className="m-0 text-xl">
                 {team?.name} squad <span className="text-desert-faint tabular">({squad.length})</span>
               </h2>
               {isNational && (
@@ -212,45 +209,43 @@ const Squads: React.FC = () => {
                 <p className="mt-5 text-sm text-desert-faint">
                   {isNational
                     ? 'No players recorded for this national side.'
-                    : 'Empty squad — sign players from the panel on the right.'}
+                    : 'No one signed yet. Search a player under “Sign a player” to start.'}
                 </p>
               ) : (
-                <div className="overflow-x-auto mt-2">
-                  <table className="w-full text-sm" style={{ minWidth: 520 }}>
+                <div className="relative overflow-x-auto mt-2">
+                  <table className="data-table" style={{ minWidth: 520 }}>
                     <thead>
                       <tr>
-                        <th scope="col" className="label text-left py-3 border-b border-desert-faint">Player</th>
-                        <th scope="col" className="label text-left py-3 border-b border-desert-faint">Pos</th>
-                        <th scope="col" className="label text-right py-3 border-b border-desert-faint">Index</th>
-                        <th scope="col" className="label text-right py-3 border-b border-desert-faint">Value</th>
-                        {!isNational && <th scope="col" className="border-b border-desert-faint"><span className="sr-only">Actions</span></th>}
+                        <th scope="col" className="text-left">Player</th>
+                        <th scope="col" className="text-left">Pos</th>
+                        <th scope="col" className="text-right">Index</th>
+                        <th scope="col" className="text-right">Value</th>
+                        {!isNational && <th scope="col"><span className="sr-only">Actions</span></th>}
                       </tr>
                     </thead>
                     <tbody>
                       {squad.map((p) => (
-                        <tr key={p.id} className="border-b border-desert-hair last:border-0 hover:bg-desert-sunk">
-                          <td className="py-3">
+                        <tr key={p.id}>
+                          <td>
                             <div className="font-medium text-desert-sand">{p.name}</div>
                             <div className="label mt-0.5">{p.nationality}</div>
                           </td>
-                          <td className="py-3 text-desert-muted">{p.position}</td>
-                          <td className="py-3 text-right font-display font-bold text-base tabular">
+                          <td className="text-desert-muted">{p.position}</td>
+                          <td className="text-right font-semibold tabular">
                             {typeof p.performance_index === 'number'
                               ? p.performance_index.toFixed(1)
                               : '—'}
                           </td>
-                          <td className={`py-3 text-right tabular ${valueMark(p)}`} title={valueTitle(p)}>
-                            {money(p.market_value)}
+                          <td className="text-right tabular"><span className={valueMark(p)} title={valueTitle(p)}>
+                            {money(p.market_value)}</span>
                           </td>
                           {!isNational && (
-                            <td className="py-3 text-right">
+                            <td className="text-right">
                               <button
                                 type="button"
                                 onClick={() => release(p.id)}
                                 disabled={busy}
-                                className="font-label text-label font-semibold uppercase px-3 py-2
-                                           border border-desert-faint text-desert-muted inline-flex items-center gap-1.5
-                                           hover:border-desert-hair hover:text-desert-sand disabled:opacity-40"
+                                className="btn-quiet !min-h-[36px] !px-3 text-sm"
                               >
                                 <UserMinus className="w-3.5 h-3.5" aria-hidden="true" /> Release
                               </button>
@@ -265,7 +260,7 @@ const Squads: React.FC = () => {
             </div>
 
             <div>
-              <h2 className="font-display text-2xl m-0 pb-3 border-b border-desert-hair">Sign a player</h2>
+              <h2 className="m-0 text-xl">Sign a player</h2>
 
               {isNational ? (
                 <p className="mt-5 max-w-read text-sm text-desert-muted">
@@ -276,15 +271,13 @@ const Squads: React.FC = () => {
                 <>
                   <div className="relative mt-5 mb-4">
                     <label htmlFor="player-search" className="sr-only">Search a player</label>
-                    <Search className="w-4 h-4 text-desert-faint absolute left-3 top-3.5" aria-hidden="true" />
+                    <Search className="w-4 h-4 text-desert-faint absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
                     <input
                       id="player-search"
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
                       placeholder="Search a player…"
-                      className="w-full bg-desert-surface border border-desert-faint pl-9 pr-3 py-3 text-sm
-                                 placeholder:text-desert-faint focus:border-desert-hair"
-                      style={{ minHeight: 44 }}
+                      className="field !pl-9"
                     />
                   </div>
 
@@ -299,16 +292,14 @@ const Squads: React.FC = () => {
                         <div className="min-w-0">
                           <div className="text-sm font-medium text-desert-sand truncate">{p.name}</div>
                           <div className="label mt-0.5">
-                            {p.position} • <span className={valueMark(p)}>{money(p.marketValue)}</span>
+                            {p.position}, <span className={valueMark(p)}>{money(p.marketValue)}</span>
                           </div>
                         </div>
                         <button
                           type="button"
                           onClick={() => sign(p.id)}
                           disabled={busy || inSquad(p.id)}
-                          className="font-label text-label font-semibold uppercase px-3 py-2 shrink-0
-                                     bg-desert-clay text-[#1a0f06] inline-flex items-center gap-1.5
-                                     hover:bg-[#C25A3A] disabled:opacity-40"
+                          className="btn-primary !min-h-[36px] shrink-0 !px-3 text-sm"
                         >
                           <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
                           {inSquad(p.id) ? 'In squad' : 'Sign'}

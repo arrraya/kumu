@@ -37,22 +37,22 @@ const MatchCard: React.FC<{
   return (
     <div
       onClick={onClick}
-      className={`bg-desert-surface border p-5 cursor-pointer transition-colors ${
-        isSelected ? 'border-desert-hair' : 'border-desert-hair hover:border-desert-faint'
+      className={`flex cursor-pointer flex-col rounded-xl bg-desert-surface p-5 transition-shadow ${
+        isSelected ? 'ring-2 ring-desert-clay' : 'hover:ring-1 hover:ring-desert-edge'
       }`}
     >
       <div className="flex items-baseline justify-between gap-4">
         <div className="min-w-0">
           <h3 className="font-display text-xl text-desert-sand leading-tight truncate">
-            {match.team.name}
+            <button type="button" aria-expanded={isSelected} className="max-w-full truncate text-left">{match.team.name}</button>
           </h3>
-          <p className="text-sm text-desert-faint">{match.team.league}</p>
+          <p className="text-sm text-desert-muted">{match.team.league}</p>
         </div>
         <div className="text-right shrink-0">
-          <div className="font-display text-3xl text-desert-sand tabular">
+          <div className="figure">
             {match.score.overall.toFixed(1)}
           </div>
-          <div className="text-xs text-desert-faint">fit</div>
+          <div className="label mt-1">Fit</div>
         </div>
       </div>
 
@@ -63,12 +63,12 @@ const MatchCard: React.FC<{
           // not a zero-length bar: a bar at 0% reads as "measured, and bad".
           const medido = typeof v === 'number' && Number.isFinite(v);
           return (
-            <div key={key} className="flex items-center gap-3 text-xs">
-              <span className="w-20 shrink-0 text-desert-faint">{label}</span>
-              <span className={`flex-1 h-1.5 ${medido ? 'bg-desert-sunk' : 'border-b border-dashed border-desert-faint'}`}>
+            <div key={key} className="flex items-center gap-3 text-sm">
+              <span className="w-[92px] shrink-0 text-desert-muted">{label}</span>
+              <span className={`flex-1 h-2 ${medido ? 'rounded-r-[4px] bg-desert-panel' : 'border-b border-dashed border-desert-edge'}`}>
                 {medido && (
                 <span
-                  className="block h-full bg-desert-clay"
+                  className="bar-a block"
                   style={{ width: `${Math.max(0, Math.min(100, v))}%` }}
                 />
                 )}
@@ -79,7 +79,7 @@ const MatchCard: React.FC<{
                   card erased the only difference the component produces: the
                   two clubs' expected levels differ by one point and that is
                   precisely what this is meant to show. */}
-              <span className="w-10 text-right text-desert-muted tabular">
+              <span className="w-10 text-right tabular">
                 {medido ? v.toFixed(1) : '—'}
               </span>
             </div>
@@ -96,7 +96,7 @@ const MatchCard: React.FC<{
             .map(([label]) => label.toLowerCase());
           if (ausentes.length === 0) return null;
           return (
-            <p className="text-xs text-desert-faint pt-1 leading-snug">
+            <p className="text-[13px] text-desert-faint pt-1 leading-snug">
               Read on {COMPONENTS.length - ausentes.length} of {COMPONENTS.length}{' '}
               components; {ausentes.join(' and ')} could not be measured.
             </p>
@@ -105,14 +105,14 @@ const MatchCard: React.FC<{
       </div>
 
       {isSelected && (
-        <div className="mt-5 pt-4 border-t border-desert-hair flex items-end justify-between gap-4">
+        <div className="mt-5 pt-4 border-t border-desert-hair flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs text-desert-faint">Recommended offer</p>
+            <p className="text-[13px] text-desert-faint">Recommended offer</p>
             {/* Marked as an estimate: no observed fee enters this figure. */}
-            <p className="font-display text-xl text-desert-sand tabular is-estimated">
+            <p className="font-display text-xl font-semibold tabular is-estimated">
               {money(match.offer.recommended)}
             </p>
-            <p className="text-xs text-desert-faint tabular">
+            <p className="text-[13px] text-desert-faint tabular">
               range {money(match.offer.min)} – {money(match.offer.max)}
             </p>
           </div>

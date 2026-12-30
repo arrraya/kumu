@@ -7,6 +7,7 @@ import {
 import { api } from '@/lib/api'
 import { valueMark, valueTitle } from '@/lib/provenance'
 import { formatMoney } from '@/lib/money'
+import { METRICS, getMetric, percentileAmong } from '@/lib/metrics'
 import { paddedDomain, wholeTick } from '@/lib/axis'
 import PitchMap, { MAP_NOTE, MapViewToggle } from './PitchMap'
 
@@ -43,25 +44,11 @@ import PitchMap, { MAP_NOTE, MapViewToggle } from './PitchMap'
  */
 
 const SERIES = {
-  a: { stroke: '#E58A52', ink: '#E58A52', bar: 'bar-a' },
-  b: { stroke: '#5a8ac0', ink: '#5a8ac0', bar: 'bar-b' },
+  a: { stroke: '#D9743A', ink: '#D9743A', bar: 'bar-a' },
+  b: { stroke: '#5E9BD8', ink: '#5E9BD8', bar: 'bar-b' },
 } as const
 
-const METRICS = [
-  { path: ['passing', 'completion_rate'], label: 'Pass completion', fmt: (v: number) => `${(v * 100).toFixed(1)}%` },
-  { path: ['passing', 'key_passes_per_90'], label: 'Key passes', fmt: (v: number) => v.toFixed(2) },
-  { path: ['passing', 'progressive_passes_per_90'], label: 'Progressive passes', fmt: (v: number) => v.toFixed(2) },
-  { path: ['shooting', 'goals_per_90'], label: 'Goals', fmt: (v: number) => v.toFixed(2) },
-  { path: ['shooting', 'assists_per_90'], label: 'Assists', fmt: (v: number) => v.toFixed(2) },
-  { path: ['shooting', 'shots_per_90'], label: 'Shots', fmt: (v: number) => v.toFixed(2) },
-  { path: ['defensive', 'tackles_per_90'], label: 'Tackles', fmt: (v: number) => v.toFixed(2) },
-  { path: ['defensive', 'interceptions_per_90'], label: 'Interceptions', fmt: (v: number) => v.toFixed(2) },
-]
-
-const getMetric = (player: any, path: string[]): number | null => {
-  const v = path.reduce((acc: any, k) => (acc ? acc[k] : undefined), player?.metrics)
-  return typeof v === 'number' ? v : null
-}
+const TIP = { background: '#2D2217', border: '1px solid #7A654E', borderRadius: 8, color: '#F6EDDF', fontSize: 13 }
 
 const spatialOf = (player: any) => player?.spatial_profile ?? player?.spatialProfile ?? null
 
@@ -77,7 +64,7 @@ const PlayerPicker: React.FC<{
   }, [query, players])
 
   return (
-    <div className="bg-desert-surface border border-desert-hair p-5">
+    <div className="panel">
       <div className="flex items-center gap-2.5 mb-3">
         {/* A square, not a dot: the same mark that keys the bars and the radar. */}
         <span className="w-4 h-2.5 inline-block" style={{ backgroundColor: SERIES[series].stroke }} />
@@ -89,7 +76,7 @@ const PlayerPicker: React.FC<{
           <div>
             <div className="font-display text-2xl leading-none">{value.name}</div>
             <div className="mt-2 text-sm text-desert-muted">
-              {value.position} • {value.nationality} •{' '}
+              {value.position}, {value.nationality},{' '}
               {typeof value.marketValue === 'number' ? (
                 <span className={`tabular ${valueMark(value)}`} title={valueTitle(value)}>
                   {formatMoney(value.marketValue)}
@@ -98,7 +85,7 @@ const PlayerPicker: React.FC<{
             </div>
             <div className="mt-1 text-sm text-desert-faint tabular">
               Index: {value.performanceIndex?.value?.toFixed(1) ?? 'n/a'}
-              {value.performance_history?.length ? ` • ${value.performance_history.length} matches` : ''}
+              {value.performance_history?.length ? `, ${value.performance_history.length} matches` : ''}
             </div>
             {/* Without an index the value shown is a floor estimate, not a
                 reading of this player's output — say so rather than letting
@@ -110,23 +97,21 @@ const PlayerPicker: React.FC<{
             )}
           </div>
           <button type="button" onClick={() => { onChange(null); setQuery('') }}
-            className="label hover:text-desert-sand">change</button>
+            className="link text-sm">Change</button>
         </div>
       ) : (
         <div className="relative">
           <label htmlFor={inputId} className="sr-only">{label}</label>
           <input id={inputId} value={query} onChange={(e) => setQuery(e.target.value)}
             placeholder="Search a player…"
-            className="w-full bg-desert-bg border border-desert-faint px-3.5 py-3 text-sm
-                       placeholder:text-desert-faint focus:border-desert-hair" />
+            className="field" />
           {matches.length > 0 && (
-            <div className="absolute z-10 left-0 right-0 mt-1 bg-desert-surface border border-desert-hair
-                            max-h-60 overflow-y-auto">
+            <div className="absolute inset-x-0 z-10 mt-1.5 max-h-72 overflow-y-auto rounded-lg bg-desert-panel shadow-2xl ring-1 ring-desert-edge">
               {matches.map((p) => (
                 <button type="button" key={p.id} onClick={() => { onChange(p); setQuery('') }}
                   className="w-full text-left px-3.5 py-3 hover:bg-desert-sunk border-b border-desert-hair last:border-0">
                   <div className="font-medium text-sm">{p.name}</div>
-                  <div className="label mt-0.5">{p.position} • {p.nationality}</div>
+                  <div className="label mt-0.5">{p.position}, {p.nationality}</div>
                 </button>
               ))}
             </div>
@@ -187,11 +172,11 @@ const PercentileRow: React.FC<{
   </div>
 )
 
-const Analytics: React.FC = () => {
+const Analytics: React.FC<{ initial?: [any, any] | null }> = ({ initial }) => {
   const [players, setPlayers] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
-  const [a, setA] = useState<any>(null)
-  const [b, setB] = useState<any>(null)
+  const [a, setA] = useState<any>(initial?.[0] ?? null)
+  const [b, setB] = useState<any>(initial?.[1] ?? null)
   // The view belongs to the screen, not to each map. Two maps shown for
   // comparison have to be showing the same reading, and with a toggle on
   // each one nothing stopped Pedri's involvement being set beside
@@ -212,46 +197,12 @@ const Analytics: React.FC = () => {
     run()
   }, [])
 
-  /**
-   * Percentile of a player's metric among peers in the same position.
-   *
-   * This is Kumü's second implementation of the idea. The backend ranks a
-   * value against a stored benchmark table; this ranks it against the
-   * players already loaded, in TypeScript, and never calls the backend. The
-   * tie-at-zero defect was found and fixed there last week and left standing
-   * here, because fixing one of two implementations is the shape this
-   * project keeps paying for. Pedri shows 0.00 goals, 0.00 assists and 0.00
-   * shots, each with a rank of 0.
-   *
-   * `below / n` is already the conservative reading of a tie: it is the
-   * floor of the band the value sits in, which is the same answer the
-   * backend settled on. The one case it gets wrong is a tie that reaches the
-   * bottom, where `below` is nought not because the player is under
-   * everyone but because nobody is under a floor they all share. Most
-   * central midfielders score no goals in four matches; a midfielder who
-   * scored none is level with them, and a rank of 0 says he is beneath them.
-   *
-   * Alone at the bottom is still a rank, and still nought: one player under
-   * everyone is a fact about him.
-   */
-  const percentile = (player: any, path: string[]): number | null => {
-    const value = getMetric(player, path)
-    if (value === null) return null
-    const peers = players
-      .filter((p) => p.position === player.position)
-      .map((p) => getMetric(p, path))
-      .filter((v): v is number => v !== null)
-    if (peers.length < 5) return null
-    const below = peers.filter((v) => v < value).length
-    const equal = peers.filter((v) => v === value).length
-    if (below === 0 && equal > 1) return null
-    return Math.round((below / peers.length) * 100)
-  }
+  const percentile = (player: any, path: readonly string[]) => percentileAmong(players, player, path)
 
   const radarData = useMemo(() => {
     if (!a) return []
     return METRICS.map((m) => ({
-      metric: m.label,
+      metric: m.label === 'Progressive passes' ? 'Progressive' : m.label,
       A: percentile(a, m.path) ?? 0,
       B: b ? (percentile(b, m.path) ?? 0) : 0,
     }))
@@ -268,15 +219,14 @@ const Analytics: React.FC = () => {
     }))
   }, [a, b])
 
-  const axisFont = { fontFamily: 'Archivo Narrow, Archivo, sans-serif', fontSize: 10, fill: '#AD9C81' }
+  const axisFont = { fontFamily: 'Archivo, sans-serif', fontSize: 12, fill: '#C9B79F' }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div className="page">
 
       <div className="masthead">
-        <div className="label text-desert-clay mb-3">Analytics · percentiles against the position</div>
-        <h1 className="font-display text-4xl md:text-5xl leading-none m-0">Player comparison</h1>
-        <p className="mt-4 max-w-read text-lg text-desert-muted">
+        <h1 className="page-title">Player comparison</h1>
+        <p className="page-lede">
           Every figure is measured from match events. Percentiles rank the
           player against others in the same position, where 50 is the typical
           player for that role.
@@ -315,18 +265,18 @@ const Analytics: React.FC = () => {
               {/* HEAD TO HEAD. The index is the answer this screen exists to
                   give, so it is set at display size and nothing on the page
                   competes with it. */}
-              <div className="mt-10 grid-zones gap-x-8 gap-y-5 items-end border-b-[3px] border-desert-hair pb-5">
+              <div className="mt-10 grid-zones gap-x-8 gap-y-5 items-end border-b border-desert-hair pb-5">
                 <h2 className="col-span-6 lg:col-span-4 font-display text-3xl md:text-4xl leading-none m-0">
                   {a.name}
                   {b && <span className="font-normal text-desert-faint"> vs {b.name}</span>}
                 </h2>
                 <div className="col-span-6 lg:col-span-2 flex gap-8 lg:justify-end">
-                  <div className="pl-3.5 border-l-[6px]" style={{ borderColor: SERIES.a.stroke }}>
+                  <div className="border-l-4 pl-3.5" style={{ borderColor: SERIES.a.stroke }}>
                     <div className="label">Index A</div>
                     <div className="figure-lg">{a.performanceIndex?.value?.toFixed(1) ?? '—'}</div>
                   </div>
                   {b && (
-                    <div className="pl-3.5 border-l-[6px]" style={{ borderColor: SERIES.b.stroke }}>
+                    <div className="border-l-4 pl-3.5" style={{ borderColor: SERIES.b.stroke }}>
                       <div className="label">Index B</div>
                       <div className="figure-lg text-desert-muted">{b.performanceIndex?.value?.toFixed(1) ?? '—'}</div>
                     </div>
@@ -345,7 +295,7 @@ const Analytics: React.FC = () => {
                   with its player, so "Where they play" over them would be the
                   same words twice in two sizes. */}
               <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
-                <span className="label">Map view{b ? ' · both players' : ''}</span>
+                <span className="label">Map view{b ? ', both players' : ''}</span>
                 <MapViewToggle view={mapView} onChange={setMapView} />
               </div>
 
@@ -410,8 +360,8 @@ const Analytics: React.FC = () => {
                     than five players to rank against, or this player is level
                     at the bottom with others, where a nought would say he is
                     beneath them rather than level with them. Neither is the
-                    same as ranking last, and a rank of nought — one player
-                    under all the rest — is drawn, not dashed.
+                    same as ranking last, and a rank of nought, one player
+                    under all the rest, is drawn, not dashed.
                   </p>
                 </div>
 
@@ -419,17 +369,17 @@ const Analytics: React.FC = () => {
                   <h3 className="font-display text-2xl m-0 pb-3 border-b border-desert-hair">Shape</h3>
                   <div className="mt-5">
                     <ResponsiveContainer width="100%" height={300}>
-                      <RadarChart data={radarData} outerRadius="72%">
-                        <PolarGrid stroke="#2C2014" />
+                      <RadarChart data={radarData} outerRadius="66%">
+                        <PolarGrid stroke="#3A2D20" />
                         <PolarAngleAxis dataKey="metric" tick={axisFont} />
-                        <PolarRadiusAxis domain={[0, 100]} tickCount={3} tick={{ ...axisFont, fontSize: 9 }} />
+                        <PolarRadiusAxis domain={[0, 100]} tickCount={3} tick={false} axisLine={false} />
                         {/* Solid against dashed, so the two silhouettes are
                             told apart by line style and not by colour alone. */}
                         <Radar name={a.name} dataKey="A" stroke={SERIES.a.stroke}
                           fill={SERIES.a.stroke} fillOpacity={0.16} strokeWidth={2.5} />
                         {b && <Radar name={b.name} dataKey="B" stroke={SERIES.b.stroke}
                           fill={SERIES.b.stroke} fillOpacity={0.12} strokeDasharray="5 3" strokeWidth={2} />}
-                        <Tooltip />
+                        <Tooltip contentStyle={TIP} />
                       </RadarChart>
                     </ResponsiveContainer>
                   </div>
@@ -450,8 +400,8 @@ const Analytics: React.FC = () => {
                   <div className="mt-5">
                     <ResponsiveContainer width="100%" height={280}>
                       <LineChart data={trendData} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
-                        <CartesianGrid strokeDasharray="2 4" stroke="#2C2014" vertical={false} />
-                        <XAxis dataKey="label" tick={axisFont} stroke="#2C2014" />
+                        <CartesianGrid strokeDasharray="2 4" stroke="#3A2D20" vertical={false} />
+                        <XAxis dataKey="label" tick={axisFont} stroke="#3A2D20" />
                         {/* Rounded bounds and a formatted tick. The domain used
                             to be computed as dataMin - 5, which handed the axis
                             raw floats and printed 99.99999999999999 down the
@@ -460,14 +410,14 @@ const Analytics: React.FC = () => {
                             as the formula lived in two files. */}
                         <YAxis
                           tick={axisFont}
-                          stroke="#2C2014"
+                          stroke="#3A2D20"
                           width={44}
                           domain={paddedDomain(5)}
                           tickFormatter={wholeTick}
                           allowDecimals={false}
                         />
-                        <Tooltip formatter={(v: any) => (typeof v === 'number' ? v.toFixed(1) : v)} />
-                        <Legend wrapperStyle={{ fontFamily: 'Archivo Narrow, Archivo, sans-serif', fontSize: 11 }} />
+                        <Tooltip contentStyle={TIP} formatter={(v: any) => (typeof v === 'number' ? v.toFixed(1) : v)} />
+                        <Legend wrapperStyle={{ fontFamily: 'Archivo, sans-serif', fontSize: 13 }} />
                         <Line type="monotone" dataKey="A" name={a.name} stroke={SERIES.a.stroke}
                           strokeWidth={2.5} dot={{ r: 3 }} connectNulls />
                         {b && <Line type="monotone" dataKey="B" name={b.name} stroke={SERIES.b.stroke}

@@ -157,20 +157,19 @@ const DataUpload: React.FC = () => {
        already doing through space-y - the difference is that it now says so,
        and the sign-in row beneath can declare fractions of the same measure
        instead of inventing its own. */
-    <div className="grid-doc max-w-5xl mx-auto">
-      <div className="col-span-12 bg-desert-surface border border-desert-hair rounded-sm p-6">
+    <div className="page grid-doc !max-w-5xl content-start">
+      <div className="col-span-12 pb-2">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <div className="label text-desert-clay mb-3">Your data · what your own files unlock</div>
-            <h2 className="font-display text-4xl md:text-5xl leading-none m-0">Your data</h2>
-            <p className="mt-4 max-w-read text-lg text-desert-muted">
+            <h1 className="page-title">Your data</h1>
+            <p className="page-lede">
               Kumü measures your players against the reference population, so a small
               squad still gets indices comparable to any other club's.
             </p>
           </div>
           {signedIn ? (
             <button onClick={logout}
-              className="shrink-0 px-3 py-2 text-sm text-desert-muted border rounded-sm hover:bg-desert-sunk flex items-center gap-2">
+              className="btn-quiet shrink-0">
               <LogOut className="w-4 h-4" /> Sign out{org ? ` · ${org}` : ''}
             </button>
           ) : null}
@@ -178,8 +177,8 @@ const DataUpload: React.FC = () => {
       </div>
 
       {!signedIn && (
-        <div className="col-span-12 bg-desert-surface border border-desert-hair rounded-sm p-6">
-          <h3 className="font-medium text-desert-sand mb-1">Sign in</h3>
+        <div className="col-span-12 panel">
+          <h3 className="text-lg mb-1">Sign in</h3>
           <p className="text-sm text-desert-muted mb-4">
             You can check a file without an account. Saving it needs a sign-in.
           </p>
@@ -189,37 +188,37 @@ const DataUpload: React.FC = () => {
               rather than one anybody chose. */}
           <div className="grid-doc gap-3">
             <input type="email" value={email} onChange={(e) => setEmail(e.target.value)}
-              placeholder="email" autoComplete="username"
-              className="col-span-12 sm:col-span-5 px-3 py-2 border rounded-sm text-sm" />
+              placeholder="Email" aria-label="Email" autoComplete="username"
+              className="col-span-12 sm:col-span-5 field" />
             <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
-              placeholder="password" autoComplete="current-password"
-              className="col-span-12 sm:col-span-5 px-3 py-2 border rounded-sm text-sm" />
+              placeholder="Password" aria-label="Password" autoComplete="current-password"
+              className="col-span-12 sm:col-span-5 field" />
             <button onClick={login} disabled={busy || !email || !password}
-              className="col-span-12 sm:col-span-2 w-full px-4 py-2 bg-desert-clay text-[#1a0f06] rounded-sm text-sm hover:bg-[#C25A3A] disabled:opacity-50 flex items-center justify-center gap-2">
+              className="btn-primary col-span-12 sm:col-span-2">
               <LogIn className="w-4 h-4" /> Sign in
             </button>
           </div>
         </div>
       )}
 
-      <div className="col-span-12 bg-desert-surface border border-desert-hair rounded-sm p-6">
+      <div className="col-span-12 panel">
         <div className="flex items-center justify-between mb-3">
-          <h3 className="font-medium text-desert-sand">Your file</h3>
+          <h3 className="text-lg">Your file</h3>
           <div className="flex items-center gap-3">
             <button onClick={() => setRaw(JSON.stringify(EJEMPLO, null, 2))}
-              className="text-sm text-desert-clay hover:underline">
+              className="link text-sm">
               See an example
             </button>
-            <label className="text-sm text-desert-clay hover:underline cursor-pointer">
+            <label className="link cursor-pointer text-sm">
               Upload a file
-              <input type="file" accept=".json,application/json" className="hidden"
+              <input type="file" accept=".json,application/json" className="sr-only"
                 onChange={(e) => e.target.files?.[0] && readFile(e.target.files[0])} />
             </label>
           </div>
         </div>
-        <textarea value={raw} onChange={(e) => setRaw(e.target.value)} rows={12}
+        <textarea aria-label="Your data as JSON" value={raw} onChange={(e) => setRaw(e.target.value)} rows={12}
           spellCheck={false} placeholder="Paste the JSON with your players and your club"
-          className="w-full px-3 py-2 border rounded-sm font-mono text-xs" />
+          className="w-full px-3 py-2.5 font-mono text-[13px] leading-relaxed" />
         {parsed === undefined && raw.trim() && (
           <p className="text-sm text-flag mt-2 flex items-center gap-2">
             <AlertTriangle className="w-4 h-4" /> That text is not valid JSON.
@@ -227,11 +226,11 @@ const DataUpload: React.FC = () => {
         )}
         <div className="flex gap-3 mt-4">
           <button onClick={validate} disabled={busy || !parsed}
-            className="px-4 py-2 border border-desert-hair text-desert-clay rounded-sm text-sm hover:bg-desert-clay/10 disabled:opacity-50">
+            className="btn-quiet">
             Check
           </button>
           <button onClick={upload} disabled={busy || !parsed || !report || !vigente || !signedIn}
-            className="px-4 py-2 bg-desert-clay text-[#1a0f06] rounded-sm text-sm hover:bg-[#C25A3A] disabled:opacity-50 flex items-center gap-2">
+            className="btn-primary">
             <Upload className="w-4 h-4" /> Save to Kumü
           </button>
         </div>
@@ -243,33 +242,33 @@ const DataUpload: React.FC = () => {
           </p>
         )}
         {error && (
-          <p className="text-sm text-[#e5655a] mt-3 flex items-start gap-2">
+          <p className="text-sm text-loss mt-3 flex items-start gap-2">
             <XCircle className="w-4 h-4 mt-0.5 shrink-0" /> {error}
           </p>
         )}
       </div>
 
       {report && vigente && (
-        <div className="col-span-12 bg-desert-surface border border-desert-hair rounded-sm p-6">
-          <h3 className="font-medium text-desert-sand mb-1">What this file unlocks</h3>
+        <div className="col-span-12 panel">
+          <h3 className="text-lg mb-1">What this file unlocks</h3>
           <p className="text-sm text-desert-muted mb-4">
             {report.players_received} {report.players_received === 1 ? 'player' : 'players'}{report.club ? ` · ${report.club}` : ''}
           </p>
           <div className="grid gap-2 sm:grid-cols-2">
             {Object.entries(report.capabilities || {}).map(([key, cap]: any) => (
-              <div key={key} className="flex items-start gap-2 p-3 rounded-sm bg-desert-sunk">
+              <div key={key} className="flex items-start gap-2 p-3 rounded-lg bg-desert-panel">
                 {cap.enabled
-                  ? <CheckCircle2 className="w-4 h-4 text-[#2bbf4a] mt-0.5 shrink-0" />
+                  ? <CheckCircle2 className="w-4 h-4 text-gain mt-0.5 shrink-0" />
                   : <XCircle className="w-4 h-4 text-desert-faint mt-0.5 shrink-0" />}
                 <div className="min-w-0">
                   <div className="text-sm font-medium text-desert-sand">{CAPABILITY_LABELS[key] ?? key.replace(/_/g, ' ')}</div>
-                  <div className="text-xs text-desert-muted">{cap.requires}</div>
+                  <div className="text-[13px] text-desert-muted">{cap.requires}</div>
                 </div>
               </div>
             ))}
           </div>
           {(report.warnings || []).length > 0 && (
-            <div className="mt-4 p-3 rounded-sm bg-flag-wash border border-flag">
+            <div className="mt-4 p-3 rounded-xl bg-flag-wash border border-flag">
               {report.warnings.map((w: string, i: number) => (
                 <p key={i} className="text-sm text-flag flex items-start gap-2">
                   <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" /> {w}
@@ -286,8 +285,8 @@ const DataUpload: React.FC = () => {
       )}
 
       {result && vigente && (
-        <div className="col-span-12 bg-desert-surface border border-desert-hair rounded-sm p-6 border-l-4 border-desert-hair">
-          <h3 className="font-medium text-desert-sand mb-2">Loaded</h3>
+        <div className="col-span-12 panel border-l-4 border-desert-hair">
+          <h3 className="text-lg mb-2">Loaded</h3>
           <p className="text-sm text-desert-muted">
             {result.result.players_written}{' '}
             {result.result.players_written === 1 ? 'player' : 'players'} saved

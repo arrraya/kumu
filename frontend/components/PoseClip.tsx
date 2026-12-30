@@ -75,7 +75,7 @@ export default function PoseClip({
   if (!entry) return null
 
   return (
-    <div className="bg-desert-surface border border-desert-hair rounded-sm p-6">
+    <div className="panel">
       <div className="flex items-baseline justify-between gap-4 flex-wrap">
         <h3 className="text-xl font-semibold m-0">Measured movement</h3>
         <span className="label">
@@ -89,7 +89,7 @@ export default function PoseClip({
       </p>
 
       <video
-        className="w-full mt-5 border border-desert-hair rounded-sm bg-desert-bg"
+        className="w-full mt-5 rounded-lg bg-desert-bg"
         src={`/clips/${entry.file}`}
         autoPlay
         loop

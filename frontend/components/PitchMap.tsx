@@ -50,8 +50,8 @@ const START_AFTER = 1.6
 // differ in hue AND lightness, so the map survives a greyscale printout —
 // clubs print, and a figure that only works on screen is half a figure.
 const TONES = {
-  a: { ink: '#C25A3A', mark: '#A6462A' },
-  b: { ink: '#3A5A7A', mark: '#2F4A66' },
+  a: { ink: '#F08C4A', mark: '#D9743A' },
+  b: { ink: '#5E9BD8', mark: '#5E9BD8' },
 } as const
 
 type View = 'touches' | 'flows'
@@ -91,18 +91,9 @@ export const MapViewToggle: React.FC<{
   view: View
   onChange: (v: View) => void
 }> = ({ view, onChange }) => (
-  <div className="flex" role="group" aria-label="Map view">
+  <div className="seg" role="group" aria-label="Map view">
     {(['touches', 'flows'] as const).map((v) => (
-      <button
-        key={v}
-        type="button"
-        onClick={() => onChange(v)}
-        aria-pressed={view === v}
-        className={`font-label text-label font-semibold uppercase px-4 py-2.5 border-2 border-desert-hair -ml-0.5 first:ml-0 ${
-          view === v ? 'bg-desert-clay text-[#1a0f06]' : 'bg-transparent text-desert-sand hover:bg-desert-sunk'
-        }`}
-        style={{ minHeight: 44 }}
-      >
+      <button key={v} type="button" onClick={() => onChange(v)} aria-pressed={view === v} className="seg-item">
         {v === 'touches' ? 'Involvement' : 'Passing'}
       </button>
     ))}
@@ -227,23 +218,23 @@ const PitchMap: React.FC<{
             : `Strongest zone-to-zone pass links for ${name ?? 'the player'}, attacking left to right`
         }
       >
-        {/* Chalk markings on grass. The ground colour comes from the .pitch
+        {/* Markings on the dark pitch. The ground colour comes from the .pitch
             class on the svg itself so it matches every other pitch in the
             product without a second source of truth. */}
-        <line x1={W / 2} y1="0" x2={W / 2} y2={H} stroke="#FBFAF5" strokeWidth="0.5" />
-        <circle cx={W / 2} cy={H / 2} r="9.15" fill="none" stroke="#FBFAF5" strokeWidth="0.5" />
-        <rect x="0" y={(H - 40) / 2} width="16.5" height="40" fill="none" stroke="#FBFAF5" strokeWidth="0.5" />
-        <rect x={W - 16.5} y={(H - 40) / 2} width="16.5" height="40" fill="none" stroke="#FBFAF5" strokeWidth="0.5" />
+        <line x1={W / 2} y1="0" x2={W / 2} y2={H} stroke="#8A7857" strokeWidth="0.35" />
+        <circle cx={W / 2} cy={H / 2} r="9.15" fill="none" stroke="#8A7857" strokeWidth="0.35" />
+        <rect x="0" y={(H - 40) / 2} width="16.5" height="40" fill="none" stroke="#8A7857" strokeWidth="0.35" />
+        <rect x={W - 16.5} y={(H - 40) / 2} width="16.5" height="40" fill="none" stroke="#8A7857" strokeWidth="0.35" />
 
         {/* The zone grid, drawn under the data: dashed so it reads as a
             measuring frame rather than as pitch markings. */}
         {Array.from({ length: grid.cols - 1 }, (_, i) => (
           <line key={`v${i}`} x1={(i + 1) * cw} y1="0" x2={(i + 1) * cw} y2={H}
-            stroke="#8A9479" strokeWidth="0.2" strokeDasharray="1 1.6" />
+            stroke="#5C4E38" strokeWidth="0.2" strokeDasharray="1 1.6" />
         ))}
         {Array.from({ length: grid.rows - 1 }, (_, i) => (
           <line key={`h${i}`} x1="0" y1={(i + 1) * ch} x2={W} y2={(i + 1) * ch}
-            stroke="#8A9479" strokeWidth="0.2" strokeDasharray="1 1.6" />
+            stroke="#5C4E38" strokeWidth="0.2" strokeDasharray="1 1.6" />
         ))}
 
         {view === 'touches' &&
@@ -256,7 +247,7 @@ const PitchMap: React.FC<{
             const weight = Math.pow(w, 1.8)
             return (
               <rect key={z} x={x} y={y} width={cw} height={ch}
-                fill={colour.ink} opacity={0.04 + weight * 0.66} />
+                fill={colour.ink} opacity={0.05 + weight * 0.8} />
             )
           })}
 
@@ -324,10 +315,10 @@ const PitchMap: React.FC<{
 
         {/* Direction of play, stated on the figure itself. A caption under a
             pitch is read after the shape, which is too late. */}
-        <text x="2" y={H - 2} fontFamily="Archivo Narrow, Archivo, sans-serif"
-          fontSize="3.4" fontWeight="600" letterSpacing="0.3" fill="#1B1F1A">OWN GOAL</text>
-        <text x={W - 2} y={H - 2} textAnchor="end" fontFamily="Archivo Narrow, Archivo, sans-serif"
-          fontSize="3.4" fontWeight="600" letterSpacing="0.3" fill="#1B1F1A">OPP GOAL</text>
+        <text x="2" y={H - 2} fontFamily="Archivo, sans-serif"
+          fontSize="3.2" fontWeight="500" fill="#F6EDDF" stroke="#17110B" strokeWidth="0.7" paintOrder="stroke">Own goal</text>
+        <text x={W - 2} y={H - 2} textAnchor="end" fontFamily="Archivo, sans-serif"
+          fontSize="3.2" fontWeight="500" fill="#F6EDDF" stroke="#17110B" strokeWidth="0.7" paintOrder="stroke">Opponent goal</text>
       </svg>
 
       {/* The count stays per map - it is this player's sample, and the thin
@@ -342,7 +333,7 @@ const PitchMap: React.FC<{
           a figure says what it is and nothing beyond it. */}
       <figcaption className="mt-3 max-w-read text-sm text-desert-muted">
         {note && MAP_NOTE[view]}
-        <span className="block mt-1 font-label text-label font-semibold uppercase text-desert-faint">
+        <span className="block mt-1 text-[13px] text-desert-faint">
           {view === 'flows'
             ? `${profile.passes_counted ?? 0} completed passes`
             : `${touchTotal} touches`}

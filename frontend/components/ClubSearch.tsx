@@ -177,10 +177,10 @@ const ClubSearch: React.FC = () => {
 
   return (
     <div>
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)] gap-10">
+      <div className="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] gap-10 lg:gap-14">
         {/* ---------------------------------------------------- the brief */}
         <div>
-          <h2 className="font-display text-2xl m-0 pb-3 border-b border-desert-hair">The brief</h2>
+          <h2 className="m-0 text-xl">The brief</h2>
 
           <div className="mt-5">
             <label htmlFor="club" className="label block mb-2">Club</label>
@@ -188,11 +188,10 @@ const ClubSearch: React.FC = () => {
               id="club"
               value={teamId}
               onChange={(e) => setTeamId(e.target.value)}
-              className="bg-desert-surface border border-desert-faint px-3.5 py-3 text-sm w-full focus:border-desert-hair"
-              style={{ minHeight: 44 }}
+              className="field"
             >
               {teams.map((t) => (
-                <option key={t.id} value={String(t.id)}>{t.name} — {t.league}</option>
+                <option key={t.id} value={String(t.id)}>{t.name}, {t.league}</option>
               ))}
             </select>
           </div>
@@ -205,17 +204,17 @@ const ClubSearch: React.FC = () => {
                   key={p}
                   type="button"
                   onClick={() => toggle(p)}
-                  className={`font-label text-label font-semibold uppercase px-2.5 py-2 border ${
+                  className={`min-h-[38px] rounded-md border px-3 text-sm font-medium ${
                     positions.includes(p)
-                      ? 'bg-desert-clay text-[#1a0f06] border-desert-hair'
-                      : 'border-desert-faint text-desert-muted hover:border-desert-hair hover:text-desert-sand'
+                      ? 'border-desert-clay bg-desert-clay text-desert-ink'
+                      : 'border-desert-edge text-desert-muted hover:text-desert-sand'
                   }`}
                 >
                   {p}
                 </button>
               ))}
             </div>
-            <p className="mt-2 text-xs text-desert-faint max-w-read">
+            <p className="mt-2 text-[13px] text-desert-faint max-w-read">
               {positions.length
                 ? 'Only these positions are searched.'
                 : "None picked — the club's own declared needs are used."}
@@ -227,9 +226,7 @@ const ClubSearch: React.FC = () => {
               <label htmlFor="budget" className="label block mb-2">Budget €M</label>
               <input id="budget" type="number" min={0} step={1} value={maxValue}
                 onChange={(e) => setMaxValue(e.target.value)} placeholder="any"
-                className="w-full bg-desert-surface border border-desert-faint px-3 py-3 text-sm
-                           placeholder:text-desert-faint focus:border-desert-hair tabular"
-                style={{ minHeight: 44 }} />
+                className="field tabular" />
               <div className="label mt-1 text-desert-faint">
                 {maxValue && Number(maxValue) > 0
                   ? `= €${Number(maxValue).toFixed(1)}M`
@@ -240,18 +237,14 @@ const ClubSearch: React.FC = () => {
               <label htmlFor="level" className="label block mb-2">Min index</label>
               <input id="level" type="number" min={0} max={100} step={1} value={minIndex}
                 onChange={(e) => setMinIndex(e.target.value)} placeholder="any"
-                className="w-full bg-desert-surface border border-desert-faint px-3 py-3 text-sm
-                           placeholder:text-desert-faint focus:border-desert-hair tabular"
-                style={{ minHeight: 44 }} />
+                className="field tabular" />
               <div className="label mt-1 text-desert-faint">0–100</div>
             </div>
             <div>
               <label htmlFor="age" className="label block mb-2">Max age</label>
               <input id="age" type="number" min={14} max={50} step={1} value={maxAge}
                 onChange={(e) => setMaxAge(e.target.value)} placeholder="any"
-                className="w-full bg-desert-surface border border-desert-faint px-3 py-3 text-sm
-                           placeholder:text-desert-faint focus:border-desert-hair tabular"
-                style={{ minHeight: 44 }} />
+                className="field tabular" />
               <div className="label mt-1 text-desert-faint">years</div>
             </div>
           </div>
@@ -259,12 +252,12 @@ const ClubSearch: React.FC = () => {
           {problems.length > 0 && (
             <ul className="mt-3 max-w-read space-y-1">
               {problems.map((t, i) => (
-                <li key={i} className="text-xs text-[#e5655a]">{t}</li>
+                <li key={i} className="text-[13px] text-loss">{t}</li>
               ))}
             </ul>
           )}
 
-          <p className="mt-2 text-xs text-desert-faint max-w-read">
+          <p className="mt-2 text-[13px] text-desert-faint max-w-read">
             This source carries no dates of birth, so an age limit will exclude
             nobody until one does.
           </p>
@@ -273,23 +266,20 @@ const ClubSearch: React.FC = () => {
             type="button"
             onClick={run}
             disabled={busy || !teamId || problems.length > 0}
-            className="mt-6 w-full font-label text-label font-semibold uppercase px-4 py-3
-                       bg-desert-clay text-[#1a0f06] inline-flex items-center justify-center gap-2
-                       hover:bg-[#C25A3A] disabled:opacity-40"
-            style={{ minHeight: 44 }}
+            className="btn-primary mt-6 w-full"
           >
             <Search className="w-4 h-4" aria-hidden="true" />
             {busy ? 'Searching…' : 'Search'}
           </button>
 
-          {error && <p className="mt-4 text-sm text-[#e5655a] max-w-read">{error}</p>}
+          {error && <p className="mt-4 text-sm text-loss max-w-read">{error}</p>}
         </div>
 
         {/* -------------------------------------------------- the results */}
         <div>
           {!data ? (
-            <div className="border border-dashed border-desert-faint p-8 max-w-read">
-              <h3 className="label mb-2">No search run yet</h3>
+            <div className="absent max-w-read">
+              <h3 className="m-0 mb-2 text-lg">Describe who you need</h3>
               <p className="text-sm text-desert-muted">
                 Pick a club and press Search. Leave the brief empty and Kumü
                 uses what the club has declared it needs.
@@ -297,7 +287,7 @@ const ClubSearch: React.FC = () => {
             </div>
           ) : (
             <>
-              <div className="flex items-baseline justify-between gap-4 pb-3 border-b border-desert-faint">
+              <div className="flex items-baseline justify-between gap-4 border-b border-desert-hair pb-3">
                 <h2 className="font-display text-2xl m-0">
                   For {data.team.name}{' '}
                   <span className="text-desert-faint tabular">({data.results.length})</span>
@@ -305,14 +295,14 @@ const ClubSearch: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setSortByCoverage((v) => !v)}
-                  className="label text-desert-muted hover:text-desert-sand underline underline-offset-4"
+                  className="link text-sm"
                 >
                   {sortByCoverage ? 'Sort by rank' : 'Sort by coverage'}
                 </button>
               </div>
 
               {allNearMiss && (
-                <div className="mt-4 border border-dashed border-flag p-5 max-w-read">
+                <div className="mt-4 max-w-read rounded-xl bg-flag-wash p-5">
                   <h3 className="label text-flag-mark mb-2">Nobody meets this brief</h3>
                   <p className="text-sm text-desert-muted">
                     Every player below fails the same single condition —{' '}
@@ -323,10 +313,10 @@ const ClubSearch: React.FC = () => {
                 </div>
               )}
 
-              <p className="mt-3 max-w-read text-xs text-desert-faint">{data.basis}</p>
+              <p className="mt-3 max-w-read text-[13px] text-desert-faint">{data.basis}</p>
 
               {universalGaps.length > 0 && (
-                <p className="mt-2 max-w-read text-xs text-desert-faint">
+                <p className="mt-2 max-w-read text-[13px] text-desert-faint">
                   Unassessed for every player here:{' '}
                   {universalGaps.map((c) => c.detail || c.name.toLowerCase()).join(' ')}
                 </p>
@@ -369,7 +359,7 @@ const ClubSearch: React.FC = () => {
                     >
                       <div className="flex items-baseline gap-4">
                         <div className="label text-desert-faint tabular w-6 shrink-0">
-                          {String(r.rank).padStart(2, '0')}
+                          {r.rank}
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="font-medium text-desert-sand">{r.player.name}</div>
@@ -402,14 +392,14 @@ const ClubSearch: React.FC = () => {
                       </div>
 
                       {r.near_miss && !allNearMiss && (
-                        <p className="mt-2 ml-10 text-xs text-flag">
-                          Kept despite being {r.missed} — it is the only thing
+                        <p className="mt-2 ml-10 text-[13px] text-flag">
+                          Kept despite being {r.missed}: it is the only thing
                           in the brief this player fails.
                         </p>
                       )}
 
                       {missing.length > 0 && (
-                        <p className="mt-2 ml-10 text-xs text-desert-faint max-w-read">
+                        <p className="mt-2 ml-10 text-[13px] text-desert-faint max-w-read">
                           Not assessed:{' '}
                           {missing.map((c) => c.detail || c.name.toLowerCase()).join(' ')}
                         </p>

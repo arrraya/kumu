@@ -1,15 +1,6 @@
 'use client'
 
-import React, { useState, useEffect } from 'react';
-import { 
-  LineChart, Line, BarChart, Bar, RadarChart, PolarGrid, 
-  PolarAngleAxis, PolarRadiusAxis, Radar, XAxis, YAxis, 
-  CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell 
-} from 'recharts';
-import { 
-  User, TrendingUp, DollarSign, Target, FileText, 
-  ChevronRight, Activity, Shield, Zap, Users, Eye 
-} from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import { saveReport } from '@/lib/reportCache';
 import { formatMoney } from '@/lib/money';
@@ -114,133 +105,91 @@ const PlayerMatching: React.FC<PlayerMatchingProps> = ({
     }
   };
 
-  const formatCurrency = formatMoney;
+  const hasAges = players.some((p) => typeof p.age === 'number') || !!(filters.minAge || filters.maxAge);
+  const ordered = useMemo(
+    () => [...players].sort((a, b) => (b.performanceIndex?.value ?? -1) - (a.performanceIndex?.value ?? -1)),
+    [players]);
+
+  // A player chosen on another screen may sit far down the list; bring his row
+  // into view inside the list, without moving the page.
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = list.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (row && list.current) list.current.scrollTop = row.offsetTop - list.current.offsetTop - 80;
+  }, [selectedPlayer?.id, ordered]);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      <div className="masthead mb-8">
-        <div className="label text-desert-clay mb-3">
-          Matching · {mode === 'player' ? 'which clubs fit a player' : 'which players fit a club'}
-        </div>
-        <h1 className="font-display text-4xl md:text-5xl leading-none m-0">
+    <div className="page">
+      <div className="mb-7">
+        <h1 className="page-title">
           {mode === 'player' ? 'Player matching' : 'Club search'}
         </h1>
-        <p className="mt-4 max-w-read text-lg text-desert-muted">
+        <p className="page-lede">
           {mode === 'player'
-            ? 'Pick a player and Kumü ranks the clubs they could join by how well the squad, the style and the budget actually line up.'
-            : 'Start from the squad. Say what the club needs and Kumü ranks the players who could fill it — saying, for each one, how much of the brief it could actually judge.'}
+            ? 'Pick a player. Kümü ranks the clubs he could join by how well style, level and budget line up.'
+            : 'Say what the club needs. Kümü ranks the players who could fill it, and says how much of the brief it could judge for each one.'}
         </p>
       </div>
 
-      <div className="flex gap-0 mb-10 border-b border-desert-faint">
+      <div className="seg mb-8" role="group" aria-label="Where to start">
         {([['player', 'From a player'], ['club', 'From a club']] as const).map(([m, label]) => (
-          <button
-            key={m}
-            type="button"
-            onClick={() => setMode(m)}
-            className={`font-label text-label font-semibold uppercase px-4 py-3 border-b-2 -mb-px ${
-              mode === m
-                ? 'border-clay text-desert-sand'
-                : 'border-transparent text-desert-faint hover:text-desert-muted'
-            }`}
-          >
-            {label}
-          </button>
+          <button key={m} type="button" onClick={() => setMode(m)} aria-pressed={mode === m} className="seg-item">{label}</button>
         ))}
       </div>
 
       {mode === 'club' && <ClubSearch />}
       {mode === 'player' && (
       <>
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-1">
-          <div className="bg-desert-surface border border-desert-hair p-5 mb-5">
-            <h3 className="text-lg font-semibold mb-4">Filters</h3>
-            <div className="space-y-4">
-              <input
-                type="text"
-                placeholder="Search players..."
-                className="w-full p-2 border rounded-lg"
-                value={filters.search}
-                onChange={(e) => setFilters({...filters, search: e.target.value})}
-              />
-              <select
-                className="w-full p-2 border rounded-lg"
-                value={filters.position}
-                onChange={(e) => setFilters({...filters, position: e.target.value})}
-              >
-                <option value="">All Positions</option>
-                <option value="GK">GK</option>
-                <option value="CB">CB</option>
-                <option value="RB">RB</option>
-                <option value="LB">LB</option>
-                <option value="CDM">CDM</option>
-                <option value="CM">CM</option>
-                <option value="CAM">CAM</option>
-                <option value="RW">RW</option>
-                <option value="LW">LW</option>
-                <option value="ST">ST</option>
-              </select>
-              <div className="grid grid-cols-2 gap-2">
-                <input
-                  type="number"
-                  placeholder="Min Age"
-                  className="p-2 border rounded-lg"
-                  value={filters.minAge}
-                  onChange={(e) => setFilters({...filters, minAge: e.target.value})}
-                />
-                <input
-                  type="number"
-                  placeholder="Max Age"
-                  className="p-2 border rounded-lg"
-                  value={filters.maxAge}
-                  onChange={(e) => setFilters({...filters, maxAge: e.target.value})}
-                />
-              </div>
-            </div>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-8">
+        <section aria-label="Players" className="flex min-w-0 flex-col rounded-xl bg-desert-surface p-3 lg:sticky lg:top-[84px] lg:h-[calc(100vh-108px)]">
+          <div className="grid grid-cols-2 gap-2 px-1 pb-3 pt-1">
+            <input type="text" placeholder="Search a player" aria-label="Search a player" className="field col-span-2"
+              value={filters.search} onChange={(e) => setFilters({ ...filters, search: e.target.value })} />
+            <select aria-label="Position" className="field col-span-2" value={filters.position}
+              onChange={(e) => setFilters({ ...filters, position: e.target.value })}>
+              <option value="">All positions</option>
+              {['GK', 'CB', 'RB', 'LB', 'CDM', 'CM', 'CAM', 'RW', 'LW', 'ST'].map((p) => <option key={p} value={p}>{p}</option>)}
+            </select>
+            {/* The age filter appears when the data has ages to filter by. */}
+            {hasAges && (['minAge', 'maxAge'] as const).map((k) => (
+              <input key={k} type="number" className="field" value={filters[k]}
+                placeholder={k === 'minAge' ? 'Min age' : 'Max age'} aria-label={k === 'minAge' ? 'Minimum age' : 'Maximum age'}
+                onChange={(e) => setFilters({ ...filters, [k]: e.target.value })} />
+            ))}
           </div>
-          
-          <div className="bg-desert-surface rounded-lg shadow-md p-4">
-            <h3 className="text-lg font-semibold mb-4">Available Players</h3>
-            {loading ? (
-              <div>Loading players...</div>
-            ) : (
-              <div className="space-y-4">
-                {players.map((player) => (
-                  <PlayerCard
-                    key={player.id}
-                    player={player}
-                    onClick={() => handlePlayerSelect(player)}
-                    isSelected={selectedPlayer?.id === player.id}
-                  />
-                ))}
-              </div>
+          <p className="m-0 px-2 pb-2 text-[13px] text-desert-faint" aria-live="polite">
+            {loading ? 'Loading players…' : `${players.length} player${players.length === 1 ? '' : 's'}, best index first`}
+          </p>
+          <div ref={list} className="min-h-0 flex-1 overflow-y-auto max-lg:max-h-[300px]">
+            {ordered.map((player) => (
+              <PlayerCard key={player.id} player={player} onClick={() => handlePlayerSelect(player)}
+                isSelected={selectedPlayer?.id === player.id} />
+            ))}
+            {!loading && players.length === 0 && (
+              <p className="px-2 py-4 text-sm text-desert-muted">Nobody matches. Clear the search or choose another position.</p>
             )}
           </div>
-        </div>
+        </section>
 
-        <div className="lg:col-span-2">
+        <div className="min-w-0">
           {selectedPlayer ? (
             <>
-              <div className="bg-desert-surface p-6 rounded-lg shadow-md mb-6">
-                <div className="flex items-center gap-6">
-                  <div className="w-24 h-24  bg-desert-sunk flex items-center justify-center">
-                    <User className="w-12 h-12 text-desert-muted" />
-                  </div>
-                  <div className="flex-1">
-                    <h2 className="text-2xl font-bold text-desert-sand">{selectedPlayer.name}</h2>
+              <div className="panel mb-8">
+                <div>
+                  <div>
+                    <h2 className="m-0 text-3xl">{selectedPlayer.name}</h2>
                     {/* "age n/a" was printed unconditionally, from the days when
                         no source carried a birth date. Some do now, so this card
                         said "age n/a" about a player whose scouting report, one
                         click away, opened with "Age 22". Same player, two screens,
                         two answers. */}
                     <div className="text-desert-muted mt-1">
-                      {selectedPlayer.position} • {selectedPlayer.nationality}
+                      {selectedPlayer.position}, {selectedPlayer.nationality}
                       {typeof selectedPlayer.age === 'number' ? (
-                        <span>{' '}• age {selectedPlayer.age}</span>
+                        <span>{', '}age {selectedPlayer.age}</span>
                       ) : (
                         <span className="text-desert-faint" title="This data source carries no birth date for this player">
-                          {' '}• age not recorded
+                          {', '}age not recorded
                         </span>
                       )}
                     </div>
@@ -253,14 +202,11 @@ const PlayerMatching: React.FC<PlayerMatchingProps> = ({
                       {typeof selectedPlayer.marketValue === 'number'
                         && selectedPlayer.marketValue > 0 ? (
                         <>
-                          {formatMoney(selectedPlayer.marketValue)}
-                          <span className="text-desert-faint text-sm" title="Kumu-estimated value derived from the performance index">
-                            {' '}(estimated)
-                          </span>
+                          <span className="is-estimated" title="Estimated by Kümü from the performance index">{formatMoney(selectedPlayer.marketValue)}</span>
                         </>
                       ) : (
                         <span className="text-desert-faint text-sm">
-                          No valuation supplied — see the recommended offer per club below
+                          No valuation supplied. Each club below carries a recommended offer.
                         </span>
                       )}
                     </div>
@@ -273,11 +219,11 @@ const PlayerMatching: React.FC<PlayerMatchingProps> = ({
               </div>
 
               <div>
-                <h3 className="text-xl font-semibold mb-4">Compatible Teams</h3>
+                <h2 className="m-0 mb-4 text-2xl">Clubs that fit</h2>
                 {matchesLoading ? (
-                  <div>Loading matches...</div>
+                  <p className="text-desert-muted">Scoring every club…</p>
                 ) : matches.length > 0 ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 gap-4 2xl:grid-cols-3 md:grid-cols-2">
                     {matches.map((match, index) => (
                       <MatchCard
                         key={index}
@@ -289,15 +235,15 @@ const PlayerMatching: React.FC<PlayerMatchingProps> = ({
                     ))}
                   </div>
                 ) : (
-                  <div>No compatible teams found</div>
+                  <p className="max-w-read text-desert-muted">No club reaches a fit of 60 for this player. Try another player, or start from a club.</p>
                 )}
               </div>
 
             </>
           ) : (
-            <div className="bg-desert-sunk rounded-lg p-12 text-center">
-              <User className="w-16 h-16 text-desert-faint mx-auto mb-4" />
-              <p className="text-desert-muted">Select a player to see matching teams</p>
+            <div className="absent">
+              <h2 className="m-0 text-xl">Choose a player from the list</h2>
+              <p className="mt-2 max-w-read text-desert-muted">His clubs appear here, best fit first, each with a recommended offer and a report you can open.</p>
             </div>
           )}
         </div>

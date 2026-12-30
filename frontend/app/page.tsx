@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
 import type { Player, Match } from '@/types'
 import Shell from '@/components/Shell'
@@ -17,14 +17,32 @@ export default function Home() {
   const [activeView, setActiveView] = useState('dashboard')
   const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null)
   const [selectedMatch, setSelectedMatch] = useState<Match | null>(null)
+  const [pair, setPair] = useState<[Player, Player] | null>(null)
+
+  // Every view opens at its top. Without this a report opened from a card low
+  // on the page arrived already scrolled past its own title.
+  useEffect(() => { window.scrollTo(0, 0) }, [activeView])
+
+  const findClubs = (p: Player) => {
+    setSelectedPlayer(p); setSelectedMatch(null); setActiveView('matching')
+  }
 
   return (
     <Shell
       activeView={activeView}
       setActiveView={setActiveView}
-      onSearchPick={(p: Player) => { setSelectedPlayer(p); setActiveView('matching') }}
+      // On the dashboard the player is found on the pitch, where the reader
+      // already is. From anywhere else the search leads to his club matches.
+      onSearchPick={(p: Player) => (activeView === 'dashboard' ? setSelectedPlayer(p) : findClubs(p))}
     >
-      {activeView === 'dashboard' && <Dashboard setActiveView={setActiveView} />}
+      {activeView === 'dashboard' && (
+        <Dashboard
+          selectedPlayer={selectedPlayer}
+          onSelectPlayer={setSelectedPlayer}
+          onFindClubs={findClubs}
+          onCompare={(a: Player, b: Player) => { setPair([a, b]); setActiveView('analytics') }}
+        />
+      )}
 
       {activeView === 'matching' && (
         <PlayerMatching
@@ -37,10 +55,10 @@ export default function Home() {
       )}
 
       {activeView === 'report' && (
-        <ScoutingReport player={selectedPlayer} match={selectedMatch} />
+        <ScoutingReport player={selectedPlayer} match={selectedMatch} onStart={() => setActiveView('matching')} />
       )}
 
-      {activeView === 'analytics' && <Analytics />}
+      {activeView === 'analytics' && <Analytics initial={pair} />}
       {activeView === 'market' && <Market />}
       {activeView === 'squads' && <Squads />}
       {activeView === 'upload' && <DataUpload />}
