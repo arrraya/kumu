@@ -43,11 +43,15 @@ def textos(elements):
     reads only Paragraph.text cannot see it."""
     out = []
     for e in elements:
+        if isinstance(e, str):
+            out.append(e)
         if hasattr(e, "text"):
             out.append(e.text)
+        # The score is drawn on a scale inside a two-column table, so cells
+        # hold lists of elements as often as they hold one.
         for fila in getattr(e, "_cellvalues", []) or []:
             for celda in fila:
-                out.append(getattr(celda, "text", celda) if not isinstance(celda, str) else celda)
+                out.extend(textos(celda if isinstance(celda, (list, tuple)) else [celda]))
     return [x for x in out if isinstance(x, str)]
 
 

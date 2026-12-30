@@ -9,6 +9,10 @@ class ReportMetadata(BaseModel):
     player_id: Union[str, int]
     team_name: str
     team_id: Union[str, int]
+    # Optional: reports stored before these were recorded still open.
+    position: Optional[str] = None
+    current_team: Optional[str] = None
+    age: Optional[int] = None
     report_id: Optional[int] = None
     data_coverage: Optional[Dict[str, Any]] = None
 

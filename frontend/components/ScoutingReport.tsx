@@ -20,6 +20,13 @@ import PoseClip from '@/components/PoseClip'
 
 const TIP = { background: '#2D2217', border: '1px solid #7A654E', borderRadius: 8, color: '#F6EDDF', fontSize: 13 }
 
+const providerName = (v: string) =>
+  /statsbomb|^wc/i.test(v) ? 'StatsBomb' : /skillcorner/i.test(v) ? 'SkillCorner' : v.replace(/[_-]/g, ' ')
+
+const MARKETS: Record<string, string> = { a_league: 'A-League', la_liga: 'La Liga', mls: 'MLS', liga_mx: 'Liga MX', serie_a: 'Serie A', ligue_1: 'Ligue 1' }
+const marketName = (v: string) =>
+  MARKETS[v] ?? v.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+
 interface ScoutingReportProps {
   onStart: () => void;
   player: Player | null;
@@ -405,8 +412,8 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match, onStart 
     const rotation = (score / 100) * 180 - 90;
     
     return (
-      <div className="w-32 mx-auto">
-        <svg viewBox="0 0 100 60" className="w-full h-full">
+      <div className="mx-auto max-w-md">
+        <svg viewBox="0 0 100 60" className="mx-auto block w-36">
           <path
             d="M 10 50 A 40 40 0 0 1 90 50"
             fill="none"
@@ -739,7 +746,7 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match, onStart 
               return (
                 <div className="rounded-lg bg-desert-panel p-6">
                   <h4 className="label mb-3">
-                    Style fit{partial ? ' — partial' : ''}
+                    Style fit{partial ? ', partial' : ''}
                   </h4>
                   <div className="flex items-baseline gap-3 flex-wrap">
                     {/* Marked for where it came from, not for how much it
@@ -768,7 +775,7 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match, onStart 
                     )}
                   </div>
                   <div className="text-sm text-desert-muted mt-1">
-                    out of 100 — the same scale at every club
+                    out of 100, on the same scale at every club
                   </div>
                   {share !== null && share !== undefined && (
                     <div className="mt-3 pt-3 border-t border-desert-hair">
@@ -809,11 +816,11 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match, onStart 
                 {/* A tick asserts something was checked and holds. A note that
                     says a thing could NOT be assessed gets a dash instead:
                     the icon is a claim too. */}
-                {note.toLowerCase().includes('not assessed') ? (
-                  <span aria-hidden="true" className="w-5 mt-0.5 flex-shrink-0 text-desert-faint text-center">—</span>
-                ) : (
-                  <Check className="w-5 h-5 text-desert-sand mt-0.5 flex-shrink-0" aria-hidden="true" />
-                )}
+                {/* No tick at all, though: "23rd percentile" is a reading, and
+                    a tick beside it said the player had passed something. */}
+                <span aria-hidden="true" className="w-3 mt-0.5 flex-shrink-0 text-desert-faint">
+                  {note.toLowerCase().includes('not assessed') ? '–' : '•'}
+                </span>
                 <span>{note}</span>
               </li>
             ))}
@@ -1036,7 +1043,7 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match, onStart 
                   difference between an analytical construct and a claim about
                   the transfer market. */}
               <div className="text-[13px] text-desert-faint mt-2 leading-snug">
-                Kumu estimate vs Kumu-valued peers, not observed transfer fees
+                Kümü estimate against Kümü-valued peers, not observed transfer fees
               </div>
             </div>
             <div className="col-span-6 md:col-span-2 rounded-lg bg-desert-panel p-4 text-center">
@@ -1064,9 +1071,9 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match, onStart 
               <ResponsiveContainer width="100%" height={250}>
                 <LineChart data={projectionData}>
                 <CartesianGrid stroke="#3A2D20" vertical={false} />
-                 <XAxis dataKey="year" />
-                 <YAxis />
-                 <Tooltip contentStyle={TIP} formatter={(value) => `€${Number(value).toFixed(1)}M`} />
+                 <XAxis dataKey="year" tick={{ fontSize: 12, fill: '#C9B79F' }} stroke="#7A654E" padding={{ left: 12, right: 20 }} />
+                 <YAxis tick={{ fontSize: 12, fill: '#C9B79F' }} stroke="#7A654E" width={64} tickFormatter={(v) => formatMoney(v * 1e6).replace('—', '€0')} />
+                 <Tooltip contentStyle={TIP} formatter={(value) => formatMoney(Number(value) * 1e6)} />
                  <Line type="monotone" dataKey="value" stroke="#D9743A" strokeWidth={3} dot={{ fill: '#D9743A', r: 6 }} />
                </LineChart>
              </ResponsiveContainer>
@@ -1576,7 +1583,7 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match, onStart 
           // measured, estimated or decided, and named the provider in
           // exactly one panel, for the seven players who have a clip.
           partes.push(
-            `Data from ${b.provider.replace(/_/g, ' ')}`
+            `Data from ${providerName(b.provider)}`
           )
         }
         if (ref?.population) {
@@ -1590,7 +1597,7 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match, onStart 
         }
         if (fee?.market) {
           partes.push(
-            `fees in the ${fee.market.replace(/_/g, ' ')} market ` +
+            `fees in the ${marketName(fee.market)} market ` +
             `(${fee.source === 'curated' ? 'curated' : 'measured'} anchor)`
           )
         }

@@ -1,4 +1,8 @@
 import logging
+import re
+import unicodedata
+from urllib.parse import quote
+
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
@@ -64,6 +68,19 @@ def _compute_data_coverage(player) -> dict:
 
 report_generator = ScoutingReportGenerator()
 pdf_generator = PDFReportGenerator()
+
+
+def _pdf_disposition(report_data: dict, report_id: int) -> str:
+    """The download name, for any player's name.
+
+    HTTP headers are latin-1. The name went in raw, so exporting Modrić or
+    Szczęsny raised UnicodeEncodeError and answered 500 with no PDF. RFC 5987
+    carries the real name in filename*, with an ASCII one for old clients.
+    """
+    name = (report_data.get("report_metadata") or {}).get("player_name") or "report"
+    stem = re.sub(r"[^\w.-]+", "_", f"scouting_report_{name}_{report_id}").strip("_")
+    plain = unicodedata.normalize("NFKD", stem).encode("ascii", "ignore").decode()
+    return f"attachment; filename=\"{plain}.pdf\"; filename*=UTF-8''{quote(stem)}.pdf"
 
 
 @router.post("/generate", response_model=report_schemas.ScoutingReport)
@@ -182,17 +199,11 @@ def export_report_pdf(
     # Generate PDF from report data
     pdf_buffer = pdf_generator.generate_pdf(report.report_data)
 
-    # Get player name for filename
-    player_name = report.report_data.get("report_metadata", {}).get("player_name", "report")
-    filename = f"scouting_report_{player_name.replace(' ', '_')}_{report_id}.pdf"
-
     # Return PDF as streaming response
     return StreamingResponse(
         pdf_buffer,
         media_type="application/pdf",
-        headers={
-            "Content-Disposition": f"attachment; filename={filename}"
-        }
+        headers={"Content-Disposition": _pdf_disposition(report.report_data, report_id)}
     )
 
 
@@ -211,15 +222,9 @@ def export_report_pdf_short(
     # Generate PDF from report data
     pdf_buffer = pdf_generator.generate_pdf(report.report_data)
 
-    # Get player name for filename
-    player_name = report.report_data.get("report_metadata", {}).get("player_name", "report")
-    filename = f"scouting_report_{player_name.replace(' ', '_')}_{report_id}.pdf"
-
     # Return PDF as streaming response
     return StreamingResponse(
         pdf_buffer,
         media_type="application/pdf",
-        headers={
-            "Content-Disposition": f"attachment; filename={filename}"
-        }
+        headers={"Content-Disposition": _pdf_disposition(report.report_data, report_id)}
     )

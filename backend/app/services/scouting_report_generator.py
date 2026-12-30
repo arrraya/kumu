@@ -570,7 +570,10 @@ class ScoutingReportGenerator:
             "action": action,
             "match_score": match_score,
             "overall_percentile": (
-                int(performance_percentile)
+                # Rounded, as the comparison section rounds the same rank.
+                # Truncated here and rounded there, one player was in the 8th
+                # percentile on the first page and the 9th on the second.
+                int(round(performance_percentile))
                 if performance_percentile is not None else None
             ),
             "metric_percentile_average": (
@@ -3255,8 +3258,13 @@ class ScoutingReportGenerator:
                 )
                 gaps.append(max(0.0, pressing - min(actions / 4.0, 1.0)))
             else:
-                unknowns.append("pressing (this source carries no tackles or "
-                                "interceptions)")
+                # Named exactly. "No tackles or interceptions" was printed for
+                # a player whose tackles the same report had just ranked.
+                faltan = [n for n, k in (("tackles", "tackles_per_90"),
+                                         ("interceptions", "interceptions_per_90"))
+                          if not medido("defensive", k)]
+                unknowns.append("pressing (this source carries no %s)"
+                                % " or ".join(faltan))
         if gaps:
             risk_score += round(float(np.mean(gaps)) * 40)
 
@@ -3991,6 +3999,10 @@ class ScoutingReportGenerator:
                 "generated_date": datetime.now().isoformat(),
                 "player_name": player_data["name"],
                 "player_id": player_data["id"],
+                # Who he is, for the page that leaves the building.
+                "position": player_data.get("position"),
+                "current_team": player_data.get("current_team"),
+                "age": player_data.get("age"),
                 "team_name": team_data["name"],
                 "team_id": team_data["id"],
             },
