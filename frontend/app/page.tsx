@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
 import type { Player, Match } from '@/types'
+import { api } from '@/lib/api'
 import Shell from '@/components/Shell'
 
 const Dashboard = dynamic(() => import('@/components/Dashboard'), { ssr: false })
@@ -33,7 +34,7 @@ export default function Home() {
       setActiveView={setActiveView}
       // On the dashboard the player is found on the pitch, where the reader
       // already is. From anywhere else the search leads to his club matches.
-      onSearchPick={(p: Player) => (activeView === 'dashboard' ? setSelectedPlayer(p) : findClubs(p))}
+      onSearchPick={(p: Player) => (activeView === 'dashboard' && api.players.inReference(p.id) ? setSelectedPlayer(p) : findClubs(p))}
     >
       {activeView === 'dashboard' && (
         <Dashboard

@@ -33,6 +33,9 @@ export const getMetric = (player: any, path: readonly string[]): number | null =
 /**
  * Percentile of a player's metric among peers in the same position.
  *
+ * `players` is the reference population. A client's own player is ranked
+ * against it without being part of it, so he is never counted as his own peer.
+ *
  * `below / n` is the conservative reading of a tie: the floor of the band the
  * value sits in, which is what the backend settled on. The one case it gets
  * wrong is a tie that reaches the bottom, where `below` is nought not because
@@ -48,14 +51,12 @@ export const percentileAmong = (
 ): number | null => {
   const value = getMetric(player, path)
   if (value === null) return null
-  const peers = players
-    .filter((p) => p.position === player.position)
-    .map((p) => getMetric(p, path))
-    .filter((v): v is number => v !== null)
+  const ranked = players.filter((p) => p.position === player.position && getMetric(p, path) !== null)
+  const peers = ranked.map((p) => getMetric(p, path) as number)
   if (peers.length < 5) return null
   const below = peers.filter((v) => v < value).length
-  const equal = peers.filter((v) => v === value).length
-  if (below === 0 && equal > 1) return null
+  const level = ranked.filter((p) => p.id !== player.id && getMetric(p, path) === value).length
+  if (below === 0 && level > 0) return null
   return Math.round((below / peers.length) * 100)
 }
 

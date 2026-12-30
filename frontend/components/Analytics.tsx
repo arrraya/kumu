@@ -174,6 +174,9 @@ const PercentileRow: React.FC<{
 
 const Analytics: React.FC<{ initial?: [any, any] | null }> = ({ initial }) => {
   const [players, setPlayers] = useState<any[]>([])
+  // Percentiles rank against the public population only, so a player's figures
+  // do not change with who is signed in.
+  const [reference, setReference] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [a, setA] = useState<any>(initial?.[0] ?? null)
   const [b, setB] = useState<any>(initial?.[1] ?? null)
@@ -188,8 +191,9 @@ const Analytics: React.FC<{ initial?: [any, any] | null }> = ({ initial }) => {
     const run = async () => {
       try {
         setLoading(true)
-        const data = await api.players.getAll({ limit: 500 })
-        setPlayers(data || [])
+        const [all, ref] = await Promise.all([api.players.getAll({ limit: 500 }), api.players.getReference()])
+        setPlayers(all || [])
+        setReference(ref)
       } catch (e) {
         console.error('Analytics load failed:', e)
       } finally { setLoading(false) }
@@ -197,7 +201,7 @@ const Analytics: React.FC<{ initial?: [any, any] | null }> = ({ initial }) => {
     run()
   }, [])
 
-  const percentile = (player: any, path: readonly string[]) => percentileAmong(players, player, path)
+  const percentile = (player: any, path: readonly string[]) => percentileAmong(reference, player, path)
 
   const radarData = useMemo(() => {
     if (!a) return []
@@ -206,7 +210,7 @@ const Analytics: React.FC<{ initial?: [any, any] | null }> = ({ initial }) => {
       A: percentile(a, m.path) ?? 0,
       B: b ? (percentile(b, m.path) ?? 0) : 0,
     }))
-  }, [a, b, players])
+  }, [a, b, reference])
 
   const trendData = useMemo(() => {
     const ha = a?.performance_history || []

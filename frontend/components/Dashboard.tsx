@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Pause, Play } from 'lucide-react'
-import { api } from '@/lib/api'
+import { api, session } from '@/lib/api'
 import { valueMark, valueTitle } from '@/lib/provenance'
 import { formatMoney } from '@/lib/money'
 import { METRICS, buildComparables, getMetric } from '@/lib/metrics'
@@ -53,12 +53,13 @@ const Dashboard: React.FC<DashboardProps> = ({ selectedPlayer, onSelectPlayer, o
   const [rows, setRows] = useState(10)
   const [touring, setTouring] = useState(false)
   const [upright, setUpright] = useState(false)
+  const [signedIn] = useState(() => Boolean(session.get()))
   const field = useRef<HTMLDivElement>(null)
 
   const load = useCallback(async () => {
     setState('loading')
     try {
-      setPlayers(await api.players.getAll({ limit: 500 }))
+      setPlayers(await api.players.getReference())
       setState('ready')
     } catch (e) {
       console.error('Error fetching dashboard data:', e)
@@ -149,6 +150,11 @@ const Dashboard: React.FC<DashboardProps> = ({ selectedPlayer, onSelectPlayer, o
         Every index and percentile in Kümü is measured against these players. Each one stands
         where he touches the ball. Choose one to see who plays like him.
       </p>
+      {signedIn && (
+        <p className="mt-2 max-w-read text-sm text-desert-muted">
+          Your own players are not counted here. Find them in Player matching and Comparison.
+        </p>
+      )}
 
       <dl className="mt-7 grid grid-cols-2 gap-x-8 gap-y-5 sm:grid-cols-3 lg:flex lg:flex-wrap lg:gap-x-14">
         {[

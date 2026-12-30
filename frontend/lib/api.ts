@@ -69,7 +69,7 @@ if (typeof window !== 'undefined' && window.localStorage.getItem(TOKEN_KEY)) {
 
 api.interceptors.request.use((config) => {
   const token = session.get();
-  if (token) {
+  if (token && !(config as any).anonymous) {
     config.headers = config.headers || {};
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -90,6 +90,9 @@ api.interceptors.response.use(
     return Promise.reject(error);
   }
 );
+
+// Ids of the public population, filled by players.getReference.
+let referenceIds = new Set<string>();
 
 export const apiService = {
   auth: {
@@ -121,6 +124,23 @@ export const apiService = {
       (await api.post('/api/v1/ingest/players', payload)).data,
   },
   players: {
+    /**
+     * The reference population alone, signed in or not.
+     *
+     * With a session the backend answers a listing with the public set PLUS
+     * the caller's own players, unlabelled. That is right for matching and
+     * wrong for anything called "the reference population". Asking without
+     * the token returns exactly the public set, so nothing here has to guess
+     * a player's owner from the prefix of his id.
+     */
+    getReference: async (): Promise<Player[]> => {
+      const response = await api.get('/api/v1/players', { params: { limit: 500 }, anonymous: true } as any);
+      const players = (response.data || []).map(normalizePlayer);
+      referenceIds = new Set(players.map((p: any) => String(p.id)));
+      return players;
+    },
+    inReference: (id: unknown): boolean => referenceIds.has(String(id)),
+
     getAll: async (filters?: any): Promise<Player[]> => {
       const response = await api.get('/api/v1/players', { params: filters });
       return (response.data || []).map(normalizePlayer);
