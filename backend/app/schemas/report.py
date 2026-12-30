@@ -45,6 +45,9 @@ class ExecutiveSummary(BaseModel):
     # How much of the match score could be read, where it was not all of it.
     # Silent at full coverage.
     match_basis: Optional[str] = None
+    # Why the verdict is lower than the fit alone would give. Silent when the
+    # rank did not hold it back.
+    verdict_basis: Optional[str] = None
 
 
 class StatisticalOverview(BaseModel):

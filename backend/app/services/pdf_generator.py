@@ -544,10 +544,9 @@ class PDFReportGenerator:
     def _against(self, report: Dict[str, Any]) -> List[str]:
         """What in this same report argues against its own verdict.
 
-        The verdict is read off the fit score alone. A player can fit a club
-        and still rank near the bottom of his position, and a page that says
-        "Recommended" without saying so is one a director finds out about
-        later. Every line here is a figure printed elsewhere in the report.
+        The verdict follows the fit score, capped for a low rank. A player can
+        clear both and still carry a poor style fit or a negative return, and a
+        page that does not say so is one a director finds out about later. Every line here is a figure printed elsewhere in the report.
         """
         out = []
         summary = report.get("executive_summary") or {}
@@ -637,9 +636,15 @@ class PDFReportGenerator:
                    ordinal(pct) if is_num(pct) else "Not ranked",
                    [(50, "Typical")] if is_num(pct) else [], OASIS)],
         ))
-        if is_num(score):
-            el.append(Paragraph(
-                "The verdict is read from the fit alone: 65 is conditional, 75 recommended, 85 strongly recommended.", SMALL))
+        if data.get("verdict_basis"):
+            el.append(Paragraph(t(data["verdict_basis"]), NOTE))
+        elif is_num(score):
+            line = "The verdict follows the fit: 65 is conditional, 75 recommended, 85 strongly recommended."
+            # A report stored before the cap keeps the verdict it was issued
+            # with, so it is not told about a rule it does not obey.
+            if not (is_num(pct) and pct < 25 and score >= 75):
+                line += " Below the 25th percentile in his position it stops at conditional."
+            el.append(Paragraph(line, SMALL))
         # Beside the score it qualifies, and silent at full coverage: a caveat
         # that is always there is decoration.
         if data.get("match_basis"):

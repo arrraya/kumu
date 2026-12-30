@@ -565,9 +565,15 @@ class ScoutingReportGenerator:
         else:
             performance_percentile = None
 
+        # Only a real rank can cap. The average of metric percentiles that
+        # stands in when there are too few peers is not a place among players.
+        recommendation, action, verdict_basis = self._cap_verdict(
+            recommendation, action, ranked[0] if ranked is not None else None)
+
         return {
             "recommendation": recommendation,
             "action": action,
+            "verdict_basis": verdict_basis,
             "match_score": match_score,
             "overall_percentile": (
                 # Rounded, as the comparison section rounds the same rank.
@@ -613,6 +619,38 @@ class ScoutingReportGenerator:
             # there is decoration, and a reader learns to skip it.
             "match_basis": self._match_basis(player_data),
         }
+
+    # Below this rank in his position a player is recommended at most with
+    # conditions, whatever the fit. Declared, like the fit thresholds above:
+    # a judgement about what a recommendation may claim, not a measurement.
+    VERDICT_RANK_FLOOR = 25
+
+    def _cap_verdict(self, recommendation: Optional[str], action: Optional[str],
+                     rank: Optional[float]) -> Tuple[Optional[str], Optional[str], Optional[str]]:
+        """Hold back a verdict the player's own level contradicts.
+
+        The verdict was read off the fit alone, and fit is about the club: a
+        needed position, a formation that uses it, a fee it can pay. A
+        centre-back in the 10th percentile, 16.9% below a typical one, came
+        out "RECOMMENDED - Proceed with negotiations" on the page that then
+        called him a lateral move. Fit can make a poor player suitable; it
+        cannot make him good, so it no longer gets to recommend him alone.
+
+        Compared on the rounded rank, which is the figure on the page. A cap
+        triggered at 24.6 under a printed "25th" would look like a mistake.
+        """
+        if (recommendation not in ("RECOMMENDED", "STRONGLY RECOMMENDED")
+                or rank is None or round(rank) >= self.VERDICT_RANK_FLOOR):
+            return recommendation, action, None
+        return (
+            "CONDITIONALLY RECOMMENDED",
+            "Proceed with caution, address concerns",
+            "The fit alone would read %s. It is held at conditional because "
+            "he ranks in the %s percentile for his position, and Kumü "
+            "recommends nobody outright from below the %s."
+            % (recommendation.lower(), ordinal(round(rank)),
+               ordinal(self.VERDICT_RANK_FLOOR)),
+        )
 
     # The four components of a match score, named for a reader rather than
     # for the dictionary they arrive in.

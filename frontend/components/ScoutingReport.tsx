@@ -63,6 +63,8 @@ interface ScoutingReportData {
     // How much of the match score could be read. Absent at full coverage:
     // a caveat that is always there is decoration.
     match_basis?: string | null;
+    // Why the verdict is lower than the fit alone would give.
+    verdict_basis?: string | null;
     key_findings: any[];
     executive_statement: string;
   };
@@ -1612,6 +1614,12 @@ const ScoutingReport: React.FC<ScoutingReportProps> = ({ player, match, onStart 
       {/* Beside the source notes rather than under the figure: this says
           what the headline percentage rests on, and the column holding that
           percentage is four words wide. */}
+      {report.executive_summary?.verdict_basis && (
+        <p className="mt-4 max-w-read rounded-lg bg-flag-wash p-4 text-flag">
+          {report.executive_summary.verdict_basis}
+        </p>
+      )}
+
       {report.executive_summary?.match_basis && (
         <p className="mt-3 max-w-read text-sm text-desert-muted leading-relaxed">
           {report.executive_summary.match_basis}
