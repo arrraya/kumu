@@ -604,7 +604,10 @@ class PlayerTeamMatcher:
             age=db_player.age,
             position=db_player.position or "",
         )
-        player.market_value = float(db_player.market_value or 0)
+        # The report's own fee, estimated where none was declared. 0 is how
+        # this class says "none", and affordability declines on it.
+        from app.core import markets
+        player.market_value = markets.fee_for(db, db_player) or 0.0
         # Metrics may carry None for values the pipeline could not compute,
         # and they travel as None. This flattened them to 0.0 because "the
         # scoring maths needs numbers" - but a zero is a number the scoring

@@ -70,7 +70,11 @@ _ALIASES = {
     "saudi_pro_league": ["saudi", "roshn"],
     "eredivisie": ["eredivisie"],
     "primeira_liga": ["primeira", "liga portugal"],
-    "belgian_pro_league": ["belgian", "jupiler", "pro league"],
+    # Not a bare "pro league". It is the longest alias that "Saudi Pro League"
+    # contains, so it beat "saudi", and Al Hilal was valued on the Belgian
+    # scale: €12M per index 100 where Kumü's own table says €25M. Half the
+    # world calls its top flight a Pro League; the country says which one.
+    "belgian_pro_league": ["belgian", "belgium", "jupiler"],
     "mls": ["mls", "major league soccer"],
     "liga_mx": ["liga mx"],
     "brasileirao": ["brasileir", "serie a brasil", "campeonato brasileiro"],
@@ -156,6 +160,37 @@ def anchor_for(market: Optional[str], db=None) -> Optional[Dict[str, Any]]:
         "samples": 0,
         "market": market,
     }
+
+
+def fee_from_index(index: float, anchor_value: float) -> float:
+    """The one formula that turns an index into a fee."""
+    return round(float(index) / 100 * float(anchor_value) * 0.5, 0)
+
+
+def fee_for(db, player, anchors: Optional[Dict[str, Any]] = None) -> Optional[float]:
+    """What this player would cost: the declared price, or Kumü's estimate.
+
+    The report estimated a fee where the source carried none and the matcher
+    did not, so one page said "nothing here could score affordability" and
+    "comfortably within budget" about the same player. Both read this now.
+
+    None with neither a price, nor an index and a known market to price it on.
+    `anchors` is a caller's own cache, for one that asks about many players.
+    """
+    value = getattr(player, "market_value", None)
+    if isinstance(value, (int, float)) and value > 0:
+        return float(value)
+    index = getattr(player, "performance_index", None)
+    index = index.get("value") if isinstance(index, dict) else None
+    if not isinstance(index, (int, float)):
+        return None
+    market = player_market(db, player.id)
+    if anchors is None:
+        anchors = {}
+    if market not in anchors:
+        anchors[market] = anchor_for(market, db)
+    anchor = anchors[market]
+    return fee_from_index(index, anchor["value"]) if anchor else None
 
 
 def player_origin(db, player_id) -> Optional[Dict[str, Any]]:

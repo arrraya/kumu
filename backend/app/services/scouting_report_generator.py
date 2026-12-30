@@ -136,7 +136,8 @@ class ScoutingReportGenerator:
             # into a crash - the same mistake as inventing a figure, just
             # louder.
             return None
-        return round(float(index) / 100 * anchor * 0.5, 0)
+        from app.core import markets
+        return markets.fee_from_index(index, anchor)
 
     def _has_market_value(self, player_data: Dict) -> bool:
         value = player_data.get("market_value")
@@ -3857,7 +3858,7 @@ class ScoutingReportGenerator:
             "Establish contract length remaining before making an offer",
             "Find out whether the player wants the move",
             "Find out whether the selling club needs the sale",
-            "Open at the assessed value, not above it, until leverage is known",
+            "Open at or below the assessed value until leverage is known",
         ]
 
     def _create_contingency_plans(self, player_data: Dict) -> List[Dict]:

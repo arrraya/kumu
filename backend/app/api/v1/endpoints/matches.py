@@ -105,15 +105,14 @@ async def calculate_matches(
     # The offer range used to multiply that None and 500 the whole request. It
     # now falls back to the same index-based estimate the report uses, so the
     # two never disagree about what the player is worth.
-    from app.services.scouting_report_generator import ScoutingReportGenerator
-
+    #
+    # None when there is no price, and no index or no known market to estimate
+    # one from. The card then shows no offer, instead of the request failing
+    # or a fee being built on an assumed index of 50.
     from app.core import markets
 
-    reference_value = ScoutingReportGenerator()._market_value({
-        "market_value": player.market_value,
-        "performance_index": player.performance_index,
-        "market_anchor": markets.anchor_for(markets.player_market(db, player.id), db),
-    })
+    reference_value = markets.fee_for(db, player)
+    matcher_player.market_value = reference_value or 0.0
 
     matches = []
     for team in teams:
@@ -138,8 +137,8 @@ async def calculate_matches(
                 components_missing=result.get("components_missing") or [],
             ),
             offer=match_schemas.MatchOffer(
-                minimum=reference_value * 0.8,
-                maximum=reference_value * 1.2,
+                minimum=reference_value * 0.8 if reference_value else None,
+                maximum=reference_value * 1.2 if reference_value else None,
                 recommended=reference_value,
             ),
             recommendation=matcher.generate_recommendation(
@@ -245,6 +244,12 @@ async def search_for_team(
     }
     candidates = [p for p in candidates if p.id not in squad_ids]
 
+    # The fit reads the same fee /calculate does, so one pair has one score
+    # whichever way the question is asked. Anchors are cached: most of a
+    # population shares one market.
+    from app.core import markets
+
+    anchors: dict = {}
     results = []
     for db_player in candidates:
         # Each filter is evaluated rather than applied, so the ones a player
@@ -269,6 +274,7 @@ async def search_for_team(
             continue
 
         matcher_player = _to_matcher_player(db_player)
+        matcher_player.market_value = markets.fee_for(db, db_player, anchors) or 0.0
         scored = matcher.calculate_match_score(matcher_player, matcher_team, org_ids)
         breakdown = scored["breakdown"]
 

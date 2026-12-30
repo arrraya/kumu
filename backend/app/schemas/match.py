@@ -23,9 +23,10 @@ class MatchScore(BaseModel):
 
 
 class MatchOffer(BaseModel):
-    minimum: float
-    maximum: float
-    recommended: float
+    # None when nothing supports a fee: no price, and no index or known market.
+    minimum: Optional[float] = None
+    maximum: Optional[float] = None
+    recommended: Optional[float] = None
 
 
 class MatchTeam(BaseModel):

@@ -108,13 +108,21 @@ const MatchCard: React.FC<{
         <div className="mt-5 pt-4 border-t border-desert-hair flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-[13px] text-desert-faint">Recommended offer</p>
-            {/* Marked as an estimate: no observed fee enters this figure. */}
-            <p className="font-display text-xl font-semibold tabular is-estimated">
-              {money(match.offer.recommended)}
-            </p>
-            <p className="text-[13px] text-desert-faint tabular">
-              range {money(match.offer.min)} – {money(match.offer.max)}
-            </p>
+            {match.offer.recommended > 0 ? (
+              <>
+                {/* Marked as an estimate: no observed fee enters this figure. */}
+                <p className="font-display text-xl font-semibold tabular is-estimated">
+                  {money(match.offer.recommended)}
+                </p>
+                <p className="text-[13px] text-desert-faint tabular">
+                  range {money(match.offer.min)} – {money(match.offer.max)}
+                </p>
+              </>
+            ) : (
+              <p className="max-w-[24ch] text-sm text-desert-muted">
+                None: Kümü has no price for him and nothing to estimate one from.
+              </p>
+            )}
           </div>
           <button
             onClick={(e) => { e.stopPropagation(); onClick(); onViewReport(); }}
